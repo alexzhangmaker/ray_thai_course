@@ -482,8 +482,8 @@
     </div>
 
     <!-- 原生设置历史记录 Dialog -->
-    <dialog id="settingsDialog" class="rounded-2xl shadow-2xl p-0 border border-gray-200 max-w-lg w-full backdrop:bg-black/50 overflow-hidden">
-        <div class="flex flex-col h-[520px] bg-white">
+    <dialog id="settingsDialog" class="rounded-2xl shadow-2xl p-0 border border-gray-200 max-w-xl w-full backdrop:bg-black/50 overflow-hidden">
+        <div class="flex flex-col h-[640px] max-h-[88vh] bg-white">
             <!-- 头部 -->
             <div class="px-6 py-4 bg-gray-50 border-b border-gray-100 flex justify-between items-center flex-shrink-0">
                 <h3 class="text-lg font-bold text-gray-800 flex items-center">
@@ -493,18 +493,79 @@
                     <i class="fas fa-times text-lg"></i>
                 </button>
             </div>
-            <!-- 列表容器 -->
-            <div class="p-6 flex-grow overflow-y-auto space-y-4 bg-slate-50/50" id="historyListContainer">
-                <!-- 由 JS 渲染 -->
+            <!-- 主体滚动区域：服务配置 + 查词历史 -->
+            <div class="flex-grow overflow-y-auto bg-slate-50/50 divide-y divide-gray-200/80">
+                <!-- 生词入库后台服务配置 (IndexedDB 持久化) -->
+                <div class="p-5 bg-white space-y-3">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                            <i class="fas fa-bookmark text-emerald-600"></i>
+                            <span>查词列表 · 生词入库后台服务配置</span>
+                        </h4>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold px-2 py-0.5 rounded-full">
+                                IndexedDB 存储
+                            </span>
+                            <button type="button" id="resetWordCollectDefaultsBtn" class="text-[11px] text-emerald-700 hover:text-emerald-900 underline font-medium cursor-pointer">
+                                恢复默认
+                            </button>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-500 leading-relaxed">
+                        配置「查询生词列表」侧边栏中<strong>保存为生词</strong>图标按钮调用的后台服务 IP 地址与端口。
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="sm:col-span-2">
+                            <label for="setting-word-collect-host" class="text-[11px] font-bold text-slate-600 block mb-1">
+                                <i class="fas fa-network-wired text-emerald-600 mr-1"></i>后台服务 IP 地址 (Host / IP)
+                            </label>
+                            <input type="text" id="setting-word-collect-host" placeholder="192.168.1.132"
+                                   class="w-full text-xs bg-slate-50 border border-gray-200 rounded-xl px-3 py-2 text-slate-800 font-mono focus:outline-none focus:border-emerald-500 focus:bg-white transition">
+                        </div>
+                        <div>
+                            <label for="setting-word-collect-port" class="text-[11px] font-bold text-slate-600 block mb-1">
+                                <i class="fas fa-plug text-emerald-600 mr-1"></i>端口 (Port)
+                            </label>
+                            <input type="text" id="setting-word-collect-port" inputmode="numeric" placeholder="3081"
+                                   class="w-full text-xs bg-slate-50 border border-gray-200 rounded-xl px-3 py-2 text-slate-800 font-mono focus:outline-none focus:border-emerald-500 focus:bg-white transition">
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <div class="text-[10px] text-emerald-800 bg-emerald-50/70 border border-emerald-200/80 rounded-xl px-3 py-1.5 font-mono flex items-center gap-1.5 min-w-0 flex-grow truncate" title="实际调用接口地址">
+                            <span class="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-700 font-bold shrink-0">POST</span>
+                            <span id="setting-word-collect-url-preview" class="truncate">http://192.168.1.132:3081/api/v1/apps/thai-word-collect</span>
+                        </div>
+                        <button type="button" id="saveWordCollectSettingsBtn" class="px-3.5 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm transition active:scale-95 flex items-center gap-1.5 shrink-0 cursor-pointer">
+                            <i class="fas fa-check text-[11px]"></i>
+                            <span>保存配置</span>
+                        </button>
+                    </div>
+                    <div id="wordCollectSettingsError" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
+                </div>
+
+                <!-- 查词历史列表区域 -->
+                <div class="p-5 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
+                            <i class="fas fa-history text-thaiBlue"></i>
+                            <span>查词历史记录</span>
+                        </h4>
+                    </div>
+                    <div class="space-y-3" id="historyListContainer">
+                        <!-- 由 JS 渲染 -->
+                    </div>
+                </div>
             </div>
             <!-- 底部操作栏 -->
             <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-between items-center flex-shrink-0">
                 <button id="clearHistoryBtn" class="text-red-500 hover:text-red-700 text-sm font-medium flex items-center gap-1.5 transition active:scale-95">
                     <i class="fas fa-trash-alt"></i> 清空记录
                 </button>
-                <button id="closeSettingsFooterBtn" class="bg-thaiBlue text-white px-5 py-2 rounded-xl hover:bg-blue-700 transition text-sm font-semibold active:scale-95 shadow-md">
-                    关闭
-                </button>
+                <div class="flex items-center gap-2.5">
+                    <button id="closeSettingsFooterBtn" class="bg-thaiBlue text-white px-5 py-2 rounded-xl hover:bg-blue-700 transition text-sm font-semibold active:scale-95 shadow-md">
+                        保存并关闭
+                    </button>
+                </div>
             </div>
         </div>
     </dialog>
@@ -1160,6 +1221,243 @@ ${cleanSentence}`;
         }
 
         // ==========================================
+        // 生词入库后台服务配置 & IndexedDB 持久化
+        // (复用共享设置库 ThaiCoreWordsSettingsDB，与核心词页面配置互通且不改变 ThaiReadingCoachDB 版本)
+        // ==========================================
+        const SETTINGS_DB_NAME = 'ThaiCoreWordsSettingsDB';
+        const SETTINGS_DB_VERSION = 1;
+        const SETTINGS_STORE_NAME = 'appSettings';
+        const SETTINGS_STORAGE_BACKUP_KEY = 'ThaiCoreWords_appSettings_backup_v1';
+        const DEFAULT_WORD_COLLECT_HOST = '192.168.1.132';
+        const DEFAULT_WORD_COLLECT_PORT = '3081';
+
+        let wordCollectSettings = {
+            wordCollectHost: DEFAULT_WORD_COLLECT_HOST,
+            wordCollectPort: DEFAULT_WORD_COLLECT_PORT
+        };
+        let wordCollectSettingsLoaded = false;
+
+        function normalizeWordCollectHost(raw) {
+            if (!raw) return '';
+            let host = String(raw).trim();
+            host = host.replace(/^https?:\/\//i, '');
+            host = host.replace(/\/.*$/, '');
+            if (!host.startsWith('[') && host.includes(':')) {
+                host = host.split(':')[0].trim();
+            }
+            return host;
+        }
+
+        function normalizeWordCollectPort(raw) {
+            if (raw === undefined || raw === null) return '';
+            return String(raw).trim().replace(/^:/, '');
+        }
+
+        function buildWordCollectEndpointUrl(host, port) {
+            const cleanHost = normalizeWordCollectHost(host) || DEFAULT_WORD_COLLECT_HOST;
+            const cleanPort = normalizeWordCollectPort(port);
+            return `http://${cleanHost}${cleanPort ? ':' + cleanPort : ''}/api/v1/apps/thai-word-collect`;
+        }
+
+        function getWordCollectServiceConfig() {
+            const host = normalizeWordCollectHost(wordCollectSettings.wordCollectHost) || DEFAULT_WORD_COLLECT_HOST;
+            const port = normalizeWordCollectPort(wordCollectSettings.wordCollectPort) || DEFAULT_WORD_COLLECT_PORT;
+            return {
+                host,
+                port,
+                url: buildWordCollectEndpointUrl(host, port)
+            };
+        }
+
+        function initSettingsDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(SETTINGS_DB_NAME, SETTINGS_DB_VERSION);
+                request.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(SETTINGS_STORE_NAME)) {
+                        db.createObjectStore(SETTINGS_STORE_NAME, { keyPath: 'key' });
+                    }
+                };
+                request.onsuccess = (e) => resolve(e.target.result);
+                request.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        function readWordCollectSettingsBackup() {
+            try {
+                const raw = localStorage.getItem(SETTINGS_STORAGE_BACKUP_KEY);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                return (parsed && typeof parsed === 'object') ? parsed : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function writeWordCollectSettingsBackup(host, port) {
+            try {
+                const existing = readWordCollectSettingsBackup() || {};
+                existing.wordCollectHost = host;
+                existing.wordCollectPort = port;
+                localStorage.setItem(SETTINGS_STORAGE_BACKUP_KEY, JSON.stringify(existing));
+            } catch (e) {
+                console.warn('Failed to backup wordCollect settings to localStorage:', e);
+            }
+        }
+
+        async function saveAppSettingToDB(key, value) {
+            try {
+                const db = await initSettingsDB();
+                return await new Promise((resolve, reject) => {
+                    const tx = db.transaction([SETTINGS_STORE_NAME], 'readwrite');
+                    const store = tx.objectStore(SETTINGS_STORE_NAME);
+                    const req = store.put({ key, value, updatedAt: Date.now() });
+                    req.onsuccess = () => resolve(true);
+                    req.onerror = (e) => reject(e.target.error);
+                });
+            } catch (err) {
+                console.error('Failed to save setting to IndexedDB:', err);
+                return false;
+            }
+        }
+
+        async function loadWordCollectSettingsFromDB() {
+            try {
+                const db = await initSettingsDB();
+                return await new Promise((resolve) => {
+                    if (!db.objectStoreNames.contains(SETTINGS_STORE_NAME)) {
+                        const backup = readWordCollectSettingsBackup();
+                        wordCollectSettings.wordCollectHost = normalizeWordCollectHost(backup && backup.wordCollectHost) || DEFAULT_WORD_COLLECT_HOST;
+                        wordCollectSettings.wordCollectPort = normalizeWordCollectPort(backup && backup.wordCollectPort) || DEFAULT_WORD_COLLECT_PORT;
+                        wordCollectSettingsLoaded = true;
+                        resolve(wordCollectSettings);
+                        return;
+                    }
+                    const tx = db.transaction([SETTINGS_STORE_NAME], 'readonly');
+                    const store = tx.objectStore(SETTINGS_STORE_NAME);
+                    const req = store.getAll();
+                    req.onsuccess = (e) => {
+                        const records = e.target.result || [];
+                        let hostInDB = '';
+                        let portInDB = '';
+                        records.forEach(rec => {
+                            if (rec && rec.key === 'wordCollectHost' && rec.value) {
+                                hostInDB = String(rec.value);
+                            } else if (rec && rec.key === 'wordCollectPort' && rec.value) {
+                                portInDB = String(rec.value);
+                            }
+                        });
+                        const backup = readWordCollectSettingsBackup();
+                        if (!hostInDB && backup && backup.wordCollectHost) {
+                            hostInDB = String(backup.wordCollectHost);
+                            saveAppSettingToDB('wordCollectHost', normalizeWordCollectHost(hostInDB) || DEFAULT_WORD_COLLECT_HOST);
+                        }
+                        if (!portInDB && backup && backup.wordCollectPort) {
+                            portInDB = String(backup.wordCollectPort);
+                            saveAppSettingToDB('wordCollectPort', normalizeWordCollectPort(portInDB) || DEFAULT_WORD_COLLECT_PORT);
+                        }
+                        wordCollectSettings.wordCollectHost = normalizeWordCollectHost(hostInDB) || DEFAULT_WORD_COLLECT_HOST;
+                        wordCollectSettings.wordCollectPort = normalizeWordCollectPort(portInDB) || DEFAULT_WORD_COLLECT_PORT;
+                        writeWordCollectSettingsBackup(wordCollectSettings.wordCollectHost, wordCollectSettings.wordCollectPort);
+                        wordCollectSettingsLoaded = true;
+                        resolve(wordCollectSettings);
+                    };
+                    req.onerror = () => {
+                        const backup = readWordCollectSettingsBackup();
+                        wordCollectSettings.wordCollectHost = normalizeWordCollectHost(backup && backup.wordCollectHost) || DEFAULT_WORD_COLLECT_HOST;
+                        wordCollectSettings.wordCollectPort = normalizeWordCollectPort(backup && backup.wordCollectPort) || DEFAULT_WORD_COLLECT_PORT;
+                        wordCollectSettingsLoaded = true;
+                        resolve(wordCollectSettings);
+                    };
+                });
+            } catch (err) {
+                console.error('Failed to load wordCollect settings from IndexedDB:', err);
+                const backup = readWordCollectSettingsBackup();
+                wordCollectSettings.wordCollectHost = normalizeWordCollectHost(backup && backup.wordCollectHost) || DEFAULT_WORD_COLLECT_HOST;
+                wordCollectSettings.wordCollectPort = normalizeWordCollectPort(backup && backup.wordCollectPort) || DEFAULT_WORD_COLLECT_PORT;
+                wordCollectSettingsLoaded = true;
+                return wordCollectSettings;
+            }
+        }
+
+        function updateWordCollectUrlPreview() {
+            const hostInput = document.getElementById('setting-word-collect-host');
+            const portInput = document.getElementById('setting-word-collect-port');
+            const previewEl = document.getElementById('setting-word-collect-url-preview');
+            if (!previewEl) return;
+            const host = normalizeWordCollectHost(hostInput ? hostInput.value : wordCollectSettings.wordCollectHost) || DEFAULT_WORD_COLLECT_HOST;
+            const portRaw = portInput ? portInput.value.trim() : wordCollectSettings.wordCollectPort;
+            const port = normalizeWordCollectPort(portRaw) || DEFAULT_WORD_COLLECT_PORT;
+            previewEl.textContent = buildWordCollectEndpointUrl(host, port);
+        }
+
+        function populateWordCollectSettingsInputs() {
+            const hostInput = document.getElementById('setting-word-collect-host');
+            const portInput = document.getElementById('setting-word-collect-port');
+            const errEl = document.getElementById('wordCollectSettingsError');
+            if (hostInput) hostInput.value = wordCollectSettings.wordCollectHost || DEFAULT_WORD_COLLECT_HOST;
+            if (portInput) {
+                portInput.value = wordCollectSettings.wordCollectPort || DEFAULT_WORD_COLLECT_PORT;
+                portInput.classList.remove('border-rose-400', 'ring-1', 'ring-rose-200');
+            }
+            if (errEl) {
+                errEl.classList.add('hidden');
+                errEl.textContent = '';
+            }
+            updateWordCollectUrlPreview();
+        }
+
+        async function saveWordCollectSettingsFromDialog(showSuccessToast = true) {
+            const hostInput = document.getElementById('setting-word-collect-host');
+            const portInput = document.getElementById('setting-word-collect-port');
+            const errEl = document.getElementById('wordCollectSettingsError');
+
+            if (errEl) {
+                errEl.classList.add('hidden');
+                errEl.textContent = '';
+            }
+            if (portInput) {
+                portInput.classList.remove('border-rose-400', 'ring-1', 'ring-rose-200');
+            }
+
+            const rawHost = hostInput ? hostInput.value.trim() : '';
+            const rawPort = portInput ? portInput.value.trim() : '';
+            const cleanHost = normalizeWordCollectHost(rawHost) || DEFAULT_WORD_COLLECT_HOST;
+            const cleanPort = normalizeWordCollectPort(rawPort) || DEFAULT_WORD_COLLECT_PORT;
+
+            if (rawPort) {
+                const portNum = Number(cleanPort);
+                if (!/^\d+$/.test(cleanPort) || !Number.isInteger(portNum) || portNum < 1 || portNum > 65535) {
+                    if (portInput) {
+                        portInput.classList.add('border-rose-400', 'ring-1', 'ring-rose-200');
+                        portInput.focus();
+                    }
+                    if (errEl) {
+                        errEl.classList.remove('hidden');
+                        errEl.textContent = '端口号格式无效，请输入 1 - 65535 之间的数字（例如 3081）。';
+                    }
+                    showToast('保存失败：端口号格式无效（需为 1-65535 的数字）', 'error');
+                    return false;
+                }
+            }
+
+            wordCollectSettings.wordCollectHost = cleanHost;
+            wordCollectSettings.wordCollectPort = cleanPort;
+            if (hostInput) hostInput.value = cleanHost;
+            if (portInput) portInput.value = cleanPort;
+            updateWordCollectUrlPreview();
+
+            writeWordCollectSettingsBackup(cleanHost, cleanPort);
+            await saveAppSettingToDB('wordCollectHost', cleanHost);
+            await saveAppSettingToDB('wordCollectPort', cleanPort);
+
+            if (showSuccessToast) {
+                showToast(`生词入库服务配置已保存 (${cleanHost}:${cleanPort})`, 'success');
+            }
+            return true;
+        }
+
+        // ==========================================
         // 浮动选择工具栏逻辑
         // ==========================================
         document.addEventListener('selectionchange', () => {
@@ -1241,8 +1539,17 @@ ${cleanSentence}`;
         sidebarToggleBtn.addEventListener('click', () => toggleSidebar());
         closeSidebarBtn.addEventListener('click', () => toggleSidebar(false));
 
-        // 绑定列表的语音播放、删除与保存核心词事件监听（使用非行内事件委托）
+        // 绑定列表的语音播放、保存为生词、删除与保存核心词事件监听（使用非行内事件委托）
         sidebarListContainer.addEventListener('click', async (e) => {
+            const saveNewWordBtn = e.target.closest('.save-new-word-btn');
+            if (saveNewWordBtn) {
+                const recordId = saveNewWordBtn.dataset.id ? parseInt(saveNewWordBtn.dataset.id, 10) : NaN;
+                if (!isNaN(recordId)) {
+                    await handleSaveNewWordToCollectService(recordId, saveNewWordBtn);
+                }
+                return;
+            }
+
             const saveBtn = e.target.closest('.save-core-word-btn');
             if (saveBtn) {
                 const word = saveBtn.dataset.word;
@@ -1420,14 +1727,160 @@ ${cleanSentence}`;
             }, 3200);
         }
 
+        let latestSidebarHistoryMap = new Map();
+        const collectingSidebarItemIds = new Set();
+
+        function buildWordMeaningHint(item) {
+            if (!item || !Array.isArray(item.explanations) || item.explanations.length === 0) {
+                return '';
+            }
+            const chParts = item.explanations
+                .map(exp => (exp && exp.meanCh ? String(exp.meanCh).trim() : ''))
+                .filter(m => m && m !== '暂未检索到释义');
+            if (chParts.length > 0) {
+                return chParts.join('；');
+            }
+            const enParts = item.explanations
+                .map(exp => (exp && exp.meanEn ? String(exp.meanEn).trim() : ''))
+                .filter(Boolean);
+            return enParts.join('; ');
+        }
+
+        function setSidebarSaveNewWordBtnState(btnEl, state) {
+            if (!btnEl) return;
+            if (state === 'loading') {
+                btnEl.disabled = true;
+                btnEl.className = 'save-new-word-btn text-indigo-600 bg-indigo-50 transition p-1 rounded cursor-wait';
+                btnEl.title = '正在保存为生词...';
+                btnEl.innerHTML = '<i class="fas fa-spinner fa-spin text-xs"></i>';
+            } else if (state === 'saved') {
+                btnEl.disabled = false;
+                btnEl.className = 'save-new-word-btn text-emerald-600 bg-emerald-50 hover:bg-emerald-100 transition p-1 rounded cursor-pointer';
+                btnEl.title = '已保存为生词（点击重新提交）';
+                btnEl.innerHTML = '<i class="fas fa-bookmark text-xs"></i>';
+            } else {
+                btnEl.disabled = false;
+                btnEl.className = 'save-new-word-btn text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 transition p-1 rounded cursor-pointer';
+                btnEl.title = '保存为生词';
+                btnEl.innerHTML = '<i class="far fa-bookmark text-xs"></i>';
+            }
+        }
+
+        async function handleSaveNewWordToCollectService(itemId, btnEl) {
+            if (collectingSidebarItemIds.has(itemId)) return;
+            const item = latestSidebarHistoryMap.get(itemId);
+            if (!item || !item.word) {
+                showToast('未找到可保存的单词记录', 'error');
+                return;
+            }
+
+            if (!wordCollectSettingsLoaded) {
+                await loadWordCollectSettingsFromDB();
+            }
+
+            const { host, port, url } = getWordCollectServiceConfig();
+            const wordText = String(item.word).trim();
+            const meaningHint = buildWordMeaningHint(item);
+            const payload = {
+                word: wordText,
+                meaningHint: meaningHint
+            };
+
+            const wasCollected = Boolean(item.collectedAt);
+            collectingSidebarItemIds.add(itemId);
+            setSidebarSaveNewWordBtnState(btnEl, 'loading');
+
+            try {
+                let response = null;
+                let directFetchError = null;
+
+                try {
+                    response = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(payload)
+                    });
+                } catch (err) {
+                    directFetchError = err;
+                }
+
+                // 若浏览器直连失败（如局域网服务未配置 CORS），自动降级走本地代理转发
+                if (!response && window.location && /^https?:$/i.test(window.location.protocol)) {
+                    try {
+                        const proxyRes = await fetch('/api/proxy/thai-word-collect', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                host,
+                                port,
+                                word: wordText,
+                                meaningHint
+                            })
+                        });
+                        if (proxyRes.status !== 404) {
+                            response = proxyRes;
+                        }
+                    } catch (proxyErr) {
+                        console.warn('[Word Collect] Proxy fallback failed:', proxyErr);
+                    }
+                }
+
+                if (!response) {
+                    throw new Error(
+                        (directFetchError && directFetchError.message ? `${directFetchError.message} ` : '') +
+                        `(请确认后台服务 ${host}:${port} 可达且支持跨域访问)`
+                    );
+                }
+
+                const rawText = await response.text().catch(() => '');
+                let resData = null;
+                try {
+                    resData = rawText ? JSON.parse(rawText) : null;
+                } catch (e) {
+                    resData = null;
+                }
+
+                if (!response.ok || (resData && resData.success === false)) {
+                    const errDetail = (resData && (resData.error || resData.message)) || rawText || `HTTP ${response.status}`;
+                    throw new Error(errDetail);
+                }
+
+                const now = Date.now();
+                item.collectedAt = now;
+                latestSidebarHistoryMap.set(itemId, item);
+                await updateQueryRecord(itemId, { collectedAt: now });
+                setSidebarSaveNewWordBtnState(btnEl, 'saved');
+                showToast(`已将「${wordText}」保存为生词`, 'success');
+            } catch (err) {
+                console.error(`[Word Collect] 保存生词「${wordText}」失败 (${url}):`, err);
+                setSidebarSaveNewWordBtnState(btnEl, wasCollected ? 'saved' : 'default');
+                showToast(`保存生词失败：${err.message || '请求异常'}`, 'error');
+            } finally {
+                collectingSidebarItemIds.delete(itemId);
+            }
+        }
+
         // 更新侧边栏界面
         async function updateSidebarView() {
             const history = await getQueryHistory();
+            latestSidebarHistoryMap = new Map();
+            if (Array.isArray(history)) {
+                history.forEach(item => {
+                    if (item && item.id !== undefined) {
+                        latestSidebarHistoryMap.set(item.id, item);
+                    }
+                });
+            }
             if (history && history.length > 0) {
                 sidebarEmptyState.classList.add('hidden');
                 sidebarListContainer.classList.remove('hidden');
                 sidebarListContainer.innerHTML = history.map(item => {
                     const timeStr = new Date(item.timestamp).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+                    const isCollected = Boolean(item.collectedAt);
                     let expHtml = '';
                     if (item.explanations && item.explanations.length > 0) {
                         expHtml = item.explanations.map(exp => `
@@ -1483,9 +1936,12 @@ ${cleanSentence}`;
                                     ${item.word}
                                     <i class="fas fa-volume-up text-xs text-gray-400 transition-colors"></i>
                                 </h4>
-                                <div class="flex items-center gap-2">
+                                <div class="flex items-center gap-1.5">
                                     <span class="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded-full">${timeStr}</span>
-                                    <button class="delete-sidebar-item-btn text-gray-400 hover:text-red-600 transition p-1" data-id="${item.id}" title="删除记录">
+                                    <button type="button" class="save-new-word-btn ${isCollected ? 'text-emerald-600 bg-emerald-50 hover:bg-emerald-100' : 'text-gray-400 hover:text-emerald-600 hover:bg-emerald-50'} transition p-1 rounded cursor-pointer" data-id="${item.id}" title="${isCollected ? '已保存为生词（点击重新提交）' : '保存为生词'}" aria-label="保存为生词">
+                                        <i class="${isCollected ? 'fas fa-bookmark' : 'far fa-bookmark'} text-xs"></i>
+                                    </button>
+                                    <button type="button" class="delete-sidebar-item-btn text-gray-400 hover:text-red-600 transition p-1" data-id="${item.id}" title="删除记录">
                                         <i class="fas fa-trash-alt text-xs"></i>
                                     </button>
                                 </div>
@@ -1635,7 +2091,41 @@ ${cleanSentence}`;
         // ==========================================
         // 设置对话框交互逻辑
         // ==========================================
+        const wordCollectHostInputEl = document.getElementById('setting-word-collect-host');
+        const wordCollectPortInputEl = document.getElementById('setting-word-collect-port');
+        const resetWordCollectDefaultsBtn = document.getElementById('resetWordCollectDefaultsBtn');
+        const saveWordCollectSettingsBtn = document.getElementById('saveWordCollectSettingsBtn');
+
+        if (wordCollectHostInputEl) {
+            wordCollectHostInputEl.addEventListener('input', updateWordCollectUrlPreview);
+        }
+        if (wordCollectPortInputEl) {
+            wordCollectPortInputEl.addEventListener('input', updateWordCollectUrlPreview);
+        }
+        if (resetWordCollectDefaultsBtn) {
+            resetWordCollectDefaultsBtn.addEventListener('click', () => {
+                if (wordCollectHostInputEl) wordCollectHostInputEl.value = DEFAULT_WORD_COLLECT_HOST;
+                if (wordCollectPortInputEl) {
+                    wordCollectPortInputEl.value = DEFAULT_WORD_COLLECT_PORT;
+                    wordCollectPortInputEl.classList.remove('border-rose-400', 'ring-1', 'ring-rose-200');
+                }
+                const errEl = document.getElementById('wordCollectSettingsError');
+                if (errEl) {
+                    errEl.classList.add('hidden');
+                    errEl.textContent = '';
+                }
+                updateWordCollectUrlPreview();
+            });
+        }
+        if (saveWordCollectSettingsBtn) {
+            saveWordCollectSettingsBtn.addEventListener('click', async () => {
+                await saveWordCollectSettingsFromDialog(true);
+            });
+        }
+
         settingsBtn.addEventListener('click', async () => {
+            await loadWordCollectSettingsFromDB();
+            populateWordCollectSettingsInputs();
             await renderHistoryInDialog();
             settingsDialog.showModal();
         });
@@ -1644,8 +2134,11 @@ ${cleanSentence}`;
             settingsDialog.close();
         });
 
-        closeSettingsFooterBtn.addEventListener('click', () => {
-            settingsDialog.close();
+        closeSettingsFooterBtn.addEventListener('click', async () => {
+            const ok = await saveWordCollectSettingsFromDialog(true);
+            if (ok) {
+                settingsDialog.close();
+            }
         });
 
         settingsDialog.addEventListener('click', (e) => {
@@ -3080,6 +3573,7 @@ ${cleanSentence}`;
         // 初始化
         // ==========================================
         initDB().catch(err => console.error("Could not init IndexedDB", err));
+        loadWordCollectSettingsFromDB().catch(err => console.error("Could not load wordCollect settings", err));
         loadExistingCoreWords().then(() => updateSidebarView()).catch(err => console.error("Could not load core words", err));
         
         // 如果 URL 参数中指定了文章 ID，立即直接开始加载该文章进行阅读

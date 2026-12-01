@@ -5417,6 +5417,66 @@ app.all(['/api/proxy/decks', '/api/proxy/decks/*'], async (req, res) => {
   }
 });
 
+// Proxy fallback for Thai word collect service (handles CORS when browser cannot POST directly to LAN IP:Port)
+app.post('/api/proxy/thai-word-collect', async (req, res) => {
+  try {
+    const rawHost = req.body && req.body.host ? String(req.body.host).trim() : '';
+    const rawPort = req.body && req.body.port !== undefined && req.body.port !== null ? String(req.body.port).trim() : '';
+    const word = req.body && req.body.word ? String(req.body.word).trim() : '';
+    const meaningHint = req.body && req.body.meaningHint !== undefined && req.body.meaningHint !== null
+      ? String(req.body.meaningHint).trim()
+      : '';
+
+    if (!rawHost) {
+      return res.status(400).json({ success: false, error: 'Missing required field: host' });
+    }
+    if (!word) {
+      return res.status(400).json({ success: false, error: 'Missing required field: word' });
+    }
+
+    let cleanHost = rawHost.replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
+    if (!cleanHost.startsWith('[') && cleanHost.includes(':')) {
+      cleanHost = cleanHost.split(':')[0].trim();
+    }
+    if (!cleanHost || /[\s/\\@#?]/.test(cleanHost)) {
+      return res.status(400).json({ success: false, error: 'Invalid host address' });
+    }
+
+    const cleanPort = rawPort.replace(/^:/, '');
+    if (cleanPort) {
+      const portNum = Number(cleanPort);
+      if (!/^\d+$/.test(cleanPort) || !Number.isInteger(portNum) || portNum < 1 || portNum > 65535) {
+        return res.status(400).json({ success: false, error: 'Invalid port number (1-65535)' });
+      }
+    }
+
+    const targetUrl = `http://${cleanHost}${cleanPort ? `:${cleanPort}` : ''}/api/v1/apps/thai-word-collect`;
+    const remoteResponse = await fetch(targetUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ word, meaningHint })
+    });
+
+    const rawText = await remoteResponse.text().catch(() => '');
+    let remoteData = null;
+    try {
+      remoteData = rawText ? JSON.parse(rawText) : null;
+    } catch (parseErr) {
+      remoteData = null;
+    }
+
+    if (remoteData !== null) {
+      return res.status(remoteResponse.status).json(remoteData);
+    }
+    return res.status(remoteResponse.status).send(rawText);
+  } catch (err) {
+    console.error('Error proxying thai-word-collect request:', err);
+    return res.status(502).json({ success: false, error: err.message || 'Proxy request failed' });
+  }
+});
+
 
 // ==========================================
 // THAI-CHINESE IDIOMS / PROVERBS CRUD API (tblIdioms)

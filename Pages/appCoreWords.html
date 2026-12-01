@@ -692,6 +692,56 @@
                     </div>
                 </div>
 
+                <!-- Section 0.5: Word Collect Service IP & Port Configuration (查词助手生词入库服务) -->
+                <div class="p-4 bg-emerald-50/40 border border-emerald-200/80 rounded-2xl space-y-3">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                            <i class="ph-fill ph-book-bookmark text-emerald-600"></i>
+                            <span>查词助手 · 生词入库后台服务配置</span>
+                        </h4>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold px-2 py-0.5 rounded-full">
+                                IndexedDB 存储
+                            </span>
+                            <button type="button"
+                                    onclick="resetWordCollectServiceDefaults()"
+                                    class="text-[10px] text-emerald-700 hover:text-emerald-900 cursor-pointer underline font-medium">
+                                恢复默认
+                            </button>
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-slate-500 leading-relaxed">
+                        配置「泰语例句查词助手」侧边栏中<strong>保存为生词</strong>按钮调用的后台服务 IP 地址与端口。
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="sm:col-span-2">
+                            <label for="setting-word-collect-host" class="text-[11px] font-bold text-slate-600 block mb-1 flex items-center gap-1">
+                                <i class="ph ph-globe text-emerald-600"></i>
+                                <span>后台服务 IP 地址 (Host / IP)</span>
+                            </label>
+                            <input type="text" id="setting-word-collect-host"
+                                   placeholder="192.168.1.132"
+                                   oninput="updateWordCollectUrlPreview()"
+                                   class="w-full text-xs bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-slate-800 font-mono focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500">
+                        </div>
+                        <div>
+                            <label for="setting-word-collect-port" class="text-[11px] font-bold text-slate-600 block mb-1 flex items-center gap-1">
+                                <i class="ph ph-plugs-connected text-emerald-600"></i>
+                                <span>端口 (Port)</span>
+                            </label>
+                            <input type="text" id="setting-word-collect-port"
+                                   inputmode="numeric"
+                                   placeholder="3081"
+                                   oninput="updateWordCollectUrlPreview()"
+                                   class="w-full text-xs bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-slate-800 font-mono focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500">
+                        </div>
+                    </div>
+                    <div class="text-[10px] text-emerald-800 bg-white/80 border border-emerald-200/70 rounded-xl px-3 py-1.5 font-mono flex items-center gap-1.5 truncate" title="实际调用接口地址">
+                        <span class="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-700 font-bold shrink-0">POST</span>
+                        <span id="setting-word-collect-url-preview" class="truncate">http://192.168.1.132:3081/api/v1/apps/thai-word-collect</span>
+                    </div>
+                </div>
+
                 <!-- Section 1: External Deck Service & User ID Configuration -->
                 <div class="p-4 bg-slate-50/90 border border-slate-200 rounded-2xl space-y-3">
                     <div class="flex items-center justify-between">
@@ -2322,6 +2372,32 @@
             }
         }
 
+        async function markQueryRecordCollected(id) {
+            try {
+                const db = await initDictDB();
+                return new Promise((resolve, reject) => {
+                    const transaction = db.transaction([DICT_STORE_NAME], 'readwrite');
+                    const store = transaction.objectStore(DICT_STORE_NAME);
+                    const getReq = store.get(id);
+                    getReq.onsuccess = (e) => {
+                        const record = e.target.result;
+                        if (!record) {
+                            resolve(false);
+                            return;
+                        }
+                        record.collectedAt = Date.now();
+                        const putReq = store.put(record);
+                        putReq.onsuccess = () => resolve(true);
+                        putReq.onerror = (err) => reject(err.target.error);
+                    };
+                    getReq.onerror = (e) => reject(e.target.error);
+                });
+            } catch (err) {
+                console.error('Failed to mark query record collected in ThaiReadingCoachDB:', err);
+                return false;
+            }
+        }
+
         async function clearAllDictHistory() {
             if (!confirm("确定要清空所有查词记录吗？")) return;
             try {
@@ -2351,6 +2427,8 @@
         const DEFAULT_DECK_API_BASE_URL = 'https://ray-dictionary-v2.ai.studio/';
         const DEFAULT_DECK_USER_ID = 'oo9jUBx6ahTmPQ5Dml6yqv6xVcF3';
         const DEFAULT_REVIEW_DIRECTION = 'th2zh'; // 'th2zh' = 泰文到中文 (默认), 'zh2th' = 中文到泰文
+        const DEFAULT_WORD_COLLECT_HOST = '192.168.1.132';
+        const DEFAULT_WORD_COLLECT_PORT = '3081';
 
         const TAB_INSTANCE_ID = 'tab_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
         let appSyncBroadcastChannel = null;
@@ -2380,8 +2458,64 @@
             courseNotebookMap: {},
             deckApiBaseUrl: DEFAULT_DECK_API_BASE_URL,
             deckUserId: DEFAULT_DECK_USER_ID,
-            reviewDirection: readInitialReviewDirectionFromStorage()
+            reviewDirection: readInitialReviewDirectionFromStorage(),
+            wordCollectHost: DEFAULT_WORD_COLLECT_HOST,
+            wordCollectPort: DEFAULT_WORD_COLLECT_PORT
         };
+
+        function normalizeWordCollectHost(raw) {
+            if (!raw) return '';
+            let host = String(raw).trim();
+            host = host.replace(/^https?:\/\//i, '');
+            host = host.replace(/\/.*$/, '');
+            if (!host.startsWith('[') && host.includes(':')) {
+                host = host.split(':')[0].trim();
+            }
+            return host;
+        }
+
+        function normalizeWordCollectPort(raw) {
+            if (raw === undefined || raw === null) return '';
+            return String(raw).trim().replace(/^:/, '');
+        }
+
+        function buildWordCollectEndpointUrl(host, port) {
+            const cleanHost = normalizeWordCollectHost(host) || DEFAULT_WORD_COLLECT_HOST;
+            const cleanPort = normalizeWordCollectPort(port);
+            return `http://${cleanHost}${cleanPort ? ':' + cleanPort : ''}/api/v1/apps/thai-word-collect`;
+        }
+
+        function getWordCollectServiceConfig() {
+            const host = normalizeWordCollectHost(appSettings && appSettings.wordCollectHost) || DEFAULT_WORD_COLLECT_HOST;
+            const port = normalizeWordCollectPort(appSettings && appSettings.wordCollectPort) || DEFAULT_WORD_COLLECT_PORT;
+            return {
+                host,
+                port,
+                url: buildWordCollectEndpointUrl(host, port)
+            };
+        }
+
+        function updateWordCollectUrlPreview() {
+            const hostInput = document.getElementById('setting-word-collect-host');
+            const portInput = document.getElementById('setting-word-collect-port');
+            const previewEl = document.getElementById('setting-word-collect-url-preview');
+            if (!previewEl) return;
+            const host = normalizeWordCollectHost(hostInput ? hostInput.value : appSettings.wordCollectHost) || DEFAULT_WORD_COLLECT_HOST;
+            const portRaw = portInput ? portInput.value.trim() : (appSettings.wordCollectPort || DEFAULT_WORD_COLLECT_PORT);
+            const port = normalizeWordCollectPort(portRaw) || DEFAULT_WORD_COLLECT_PORT;
+            previewEl.textContent = buildWordCollectEndpointUrl(host, port);
+        }
+
+        function resetWordCollectServiceDefaults() {
+            const hostInput = document.getElementById('setting-word-collect-host');
+            const portInput = document.getElementById('setting-word-collect-port');
+            if (hostInput) hostInput.value = DEFAULT_WORD_COLLECT_HOST;
+            if (portInput) {
+                portInput.value = DEFAULT_WORD_COLLECT_PORT;
+                portInput.classList.remove('border-rose-400', 'ring-1', 'ring-rose-200');
+            }
+            updateWordCollectUrlPreview();
+        }
 
         function getReviewDirection() {
             return (appSettings && appSettings.reviewDirection === 'zh2th') ? 'zh2th' : 'th2zh';
@@ -2604,6 +2738,12 @@
             if (backup.reviewDirection === 'zh2th' || backup.reviewDirection === 'th2zh') {
                 appSettings.reviewDirection = backup.reviewDirection;
             }
+            if (backup.wordCollectHost) {
+                appSettings.wordCollectHost = normalizeWordCollectHost(backup.wordCollectHost) || DEFAULT_WORD_COLLECT_HOST;
+            }
+            if (backup.wordCollectPort) {
+                appSettings.wordCollectPort = normalizeWordCollectPort(backup.wordCollectPort) || DEFAULT_WORD_COLLECT_PORT;
+            }
             if (backup.courseNotebookMap && typeof backup.courseNotebookMap === 'object') {
                 appSettings.courseNotebookMap = { ...backup.courseNotebookMap, ...appSettings.courseNotebookMap };
             }
@@ -2717,11 +2857,19 @@
                     req.onsuccess = (e) => {
                         const records = e.target.result || [];
                         let hasReviewDirectionInDB = false;
+                        let hasWordCollectHostInDB = false;
+                        let hasWordCollectPortInDB = false;
                         records.forEach(rec => {
                             if (rec && rec.key !== undefined) {
                                 appSettings[rec.key] = rec.value;
                                 if (rec.key === 'reviewDirection' && (rec.value === 'zh2th' || rec.value === 'th2zh')) {
                                     hasReviewDirectionInDB = true;
+                                }
+                                if (rec.key === 'wordCollectHost' && rec.value) {
+                                    hasWordCollectHostInDB = true;
+                                }
+                                if (rec.key === 'wordCollectPort' && rec.value) {
+                                    hasWordCollectPortInDB = true;
                                 }
                             }
                         });
@@ -2738,6 +2886,16 @@
                         if (appSettings.reviewDirection !== 'zh2th' && appSettings.reviewDirection !== 'th2zh') {
                             appSettings.reviewDirection = DEFAULT_REVIEW_DIRECTION;
                         }
+                        if (!hasWordCollectHostInDB && backup && backup.wordCollectHost) {
+                            appSettings.wordCollectHost = normalizeWordCollectHost(backup.wordCollectHost) || DEFAULT_WORD_COLLECT_HOST;
+                            saveAppSettingToDB('wordCollectHost', appSettings.wordCollectHost, false);
+                        }
+                        if (!hasWordCollectPortInDB && backup && backup.wordCollectPort) {
+                            appSettings.wordCollectPort = normalizeWordCollectPort(backup.wordCollectPort) || DEFAULT_WORD_COLLECT_PORT;
+                            saveAppSettingToDB('wordCollectPort', appSettings.wordCollectPort, false);
+                        }
+                        appSettings.wordCollectHost = normalizeWordCollectHost(appSettings.wordCollectHost) || DEFAULT_WORD_COLLECT_HOST;
+                        appSettings.wordCollectPort = normalizeWordCollectPort(appSettings.wordCollectPort) || DEFAULT_WORD_COLLECT_PORT;
                         if (backup && backup.courseNotebookMap && typeof backup.courseNotebookMap === 'object') {
                             const dbKeysCount = Object.keys(appSettings.courseNotebookMap).filter(k => !!appSettings.courseNotebookMap[k]).length;
                             const backupKeysCount = Object.keys(backup.courseNotebookMap).filter(k => !!backup.courseNotebookMap[k]).length;
@@ -3739,6 +3897,17 @@
             const listEl = document.getElementById('settingsCourseNotebookList');
             if (!listEl) return;
 
+            const wordCollectHostInput = document.getElementById('setting-word-collect-host');
+            if (wordCollectHostInput) {
+                wordCollectHostInput.value = appSettings.wordCollectHost || DEFAULT_WORD_COLLECT_HOST;
+            }
+            const wordCollectPortInput = document.getElementById('setting-word-collect-port');
+            if (wordCollectPortInput) {
+                wordCollectPortInput.value = appSettings.wordCollectPort || DEFAULT_WORD_COLLECT_PORT;
+                wordCollectPortInput.classList.remove('border-rose-400', 'ring-1', 'ring-rose-200');
+            }
+            updateWordCollectUrlPreview();
+
             const apiUrlInput = document.getElementById('setting-deck-api-url');
             if (apiUrlInput) {
                 apiUrlInput.value = appSettings.deckApiBaseUrl || DEFAULT_DECK_API_BASE_URL;
@@ -3844,6 +4013,8 @@
             const saveBtn = document.getElementById('saveSettingsBtn');
             const apiUrlInput = document.getElementById('setting-deck-api-url');
             const userIdInput = document.getElementById('setting-deck-user-id');
+            const wordCollectHostInput = document.getElementById('setting-word-collect-host');
+            const wordCollectPortInput = document.getElementById('setting-word-collect-port');
             const errSummaryEl = document.getElementById('settingsErrorSummary');
 
             if (errSummaryEl) {
@@ -3851,14 +4022,55 @@
                 errSummaryEl.innerHTML = '';
             }
 
+            if (wordCollectPortInput) {
+                wordCollectPortInput.classList.remove('border-rose-400', 'ring-1', 'ring-rose-200');
+            }
+
+            const rawWordCollectHost = wordCollectHostInput ? wordCollectHostInput.value.trim() : '';
+            const rawWordCollectPort = wordCollectPortInput ? wordCollectPortInput.value.trim() : '';
+            const wordCollectHost = normalizeWordCollectHost(rawWordCollectHost) || DEFAULT_WORD_COLLECT_HOST;
+            const wordCollectPort = normalizeWordCollectPort(rawWordCollectPort) || DEFAULT_WORD_COLLECT_PORT;
+
+            if (rawWordCollectPort) {
+                const portNum = Number(wordCollectPort);
+                if (!/^\d+$/.test(wordCollectPort) || !Number.isInteger(portNum) || portNum < 1 || portNum > 65535) {
+                    if (wordCollectPortInput) {
+                        wordCollectPortInput.classList.add('border-rose-400', 'ring-1', 'ring-rose-200');
+                        wordCollectPortInput.focus();
+                    }
+                    if (errSummaryEl) {
+                        errSummaryEl.classList.remove('hidden');
+                        errSummaryEl.innerHTML = `
+                            <div class="font-bold flex items-center gap-1.5 text-rose-800 mb-1">
+                                <i class="ph-bold ph-warning-circle text-sm"></i>
+                                <span>保存失败：生词入库后台服务端口格式无效</span>
+                            </div>
+                            <p class="text-[11px] text-rose-700 leading-relaxed">
+                                端口号必须为 1 - 65535 之间的数字（例如 3081），请检查后重试。
+                            </p>
+                        `;
+                    }
+                    showDeckSyncToast('保存失败：生词入库服务端口号无效（需为 1-65535 的数字）', 'error');
+                    return;
+                }
+            }
+
+            if (wordCollectHostInput) wordCollectHostInput.value = wordCollectHost;
+            if (wordCollectPortInput) wordCollectPortInput.value = wordCollectPort;
+            updateWordCollectUrlPreview();
+
             const deckApiBaseUrl = apiUrlInput ? (apiUrlInput.value.trim() || DEFAULT_DECK_API_BASE_URL) : DEFAULT_DECK_API_BASE_URL;
             const deckUserId = userIdInput ? (userIdInput.value.trim() || DEFAULT_DECK_USER_ID) : DEFAULT_DECK_USER_ID;
             const checkedDirRadio = document.querySelector('input[name="setting-review-direction"]:checked');
             const selectedReviewDirection = (checkedDirRadio && checkedDirRadio.value === 'zh2th') ? 'zh2th' : 'th2zh';
 
-            // 复习方向为纯本地配置，优先直接持久化（不受外部生词本网络验证阻塞）
+            // 复习方向与生词入库服务配置为本地配置，优先直接持久化至 IndexedDB（不受外部生词本网络验证阻塞）
             appSettings.reviewDirection = selectedReviewDirection;
+            appSettings.wordCollectHost = wordCollectHost;
+            appSettings.wordCollectPort = wordCollectPort;
             await saveAppSettingToDB('reviewDirection', selectedReviewDirection);
+            await saveAppSettingToDB('wordCollectHost', wordCollectHost);
+            await saveAppSettingToDB('wordCollectPort', wordCollectPort);
             applyReviewDirectionChangeUI();
 
             const inputs = document.querySelectorAll('#settingsCourseNotebookList input[data-course-id]');
@@ -7197,12 +7409,156 @@
             }
         }
 
+        let latestDictHistoryMap = new Map();
+        const collectingDictItemIds = new Set();
+
+        function buildDictItemMeaningHint(item) {
+            if (!item || !Array.isArray(item.explanations) || item.explanations.length === 0) {
+                return '';
+            }
+            const chParts = item.explanations
+                .map(exp => (exp && exp.meanCh ? String(exp.meanCh).trim() : ''))
+                .filter(m => m && m !== '暂未检索到释义');
+            if (chParts.length > 0) {
+                return chParts.join('；');
+            }
+            const enParts = item.explanations
+                .map(exp => (exp && exp.meanEn ? String(exp.meanEn).trim() : ''))
+                .filter(Boolean);
+            return enParts.join('; ');
+        }
+
+        function setDictSaveWordBtnState(btnEl, state) {
+            if (!btnEl) return;
+            if (state === 'loading') {
+                btnEl.disabled = true;
+                btnEl.className = 'text-indigo-600 bg-indigo-50 transition p-1 rounded cursor-wait';
+                btnEl.title = '正在保存为生词...';
+                btnEl.innerHTML = '<i class="ph-bold ph-spinner animate-spin text-xs"></i>';
+            } else if (state === 'saved') {
+                btnEl.disabled = false;
+                btnEl.className = 'text-emerald-600 bg-emerald-50 hover:bg-emerald-100 transition p-1 rounded cursor-pointer';
+                btnEl.title = '已保存为生词（点击重新提交）';
+                btnEl.innerHTML = '<i class="ph-fill ph-book-bookmark text-xs"></i>';
+            } else {
+                btnEl.disabled = false;
+                btnEl.className = 'text-slate-400 hover:text-emerald-600 transition p-1 rounded hover:bg-emerald-50 cursor-pointer';
+                btnEl.title = '保存为生词';
+                btnEl.innerHTML = '<i class="ph-bold ph-book-bookmark text-xs"></i>';
+            }
+        }
+
+        async function onSaveDictWordAsNewWord(itemId, btnEl) {
+            if (collectingDictItemIds.has(itemId)) return;
+            const item = latestDictHistoryMap.get(itemId);
+            if (!item || !item.word) {
+                showDeckSyncToast('未找到可保存的单词记录', 'warning');
+                return;
+            }
+
+            if (!appSettingsLoaded) {
+                await loadAppSettingsFromDB();
+            }
+
+            const { host, port, url } = getWordCollectServiceConfig();
+            const wordText = String(item.word).trim();
+            const meaningHint = buildDictItemMeaningHint(item);
+            const payload = {
+                word: wordText,
+                meaningHint: meaningHint
+            };
+
+            const wasCollected = Boolean(item.collectedAt);
+            collectingDictItemIds.add(itemId);
+            setDictSaveWordBtnState(btnEl, 'loading');
+
+            try {
+                let response = null;
+                let directFetchError = null;
+
+                try {
+                    response = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(payload)
+                    });
+                } catch (err) {
+                    directFetchError = err;
+                }
+
+                // If direct browser fetch failed (e.g. CORS / network error), try backend proxy fallback
+                if (!response && window.location && /^https?:$/i.test(window.location.protocol)) {
+                    try {
+                        const proxyRes = await fetch('/api/proxy/thai-word-collect', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                host,
+                                port,
+                                word: wordText,
+                                meaningHint
+                            })
+                        });
+                        if (proxyRes.status !== 404) {
+                            response = proxyRes;
+                        }
+                    } catch (proxyErr) {
+                        console.warn('[Word Collect] Proxy fallback failed:', proxyErr);
+                    }
+                }
+
+                if (!response) {
+                    throw new Error(
+                        (directFetchError && directFetchError.message ? `${directFetchError.message} ` : '') +
+                        `(请确认后台服务 ${host}:${port} 可达且支持跨域访问)`
+                    );
+                }
+
+                const rawText = await response.text().catch(() => '');
+                let resData = null;
+                try {
+                    resData = rawText ? JSON.parse(rawText) : null;
+                } catch (e) {
+                    resData = null;
+                }
+
+                if (!response.ok || (resData && resData.success === false)) {
+                    const errDetail = (resData && (resData.error || resData.message)) || rawText || `HTTP ${response.status}`;
+                    throw new Error(errDetail);
+                }
+
+                item.collectedAt = Date.now();
+                latestDictHistoryMap.set(itemId, item);
+                await markQueryRecordCollected(itemId);
+                setDictSaveWordBtnState(btnEl, 'saved');
+                showDeckSyncToast(`已将「${wordText}」保存为生词`, 'success');
+            } catch (err) {
+                console.error(`[Word Collect] 保存生词「${wordText}」失败 (${url}):`, err);
+                setDictSaveWordBtnState(btnEl, wasCollected ? 'saved' : 'default');
+                showDeckSyncToast(`保存生词失败：${err.message || '请求异常'}`, 'error');
+            } finally {
+                collectingDictItemIds.delete(itemId);
+            }
+        }
+
         async function updateDictDrawerView() {
             const listContainer = document.getElementById('dictListContainer');
             const emptyState = document.getElementById('dictEmptyState');
             const badge = document.getElementById('dict-history-badge');
 
             const history = await getQueryHistory();
+            latestDictHistoryMap = new Map();
+            if (Array.isArray(history)) {
+                history.forEach(item => {
+                    if (item && item.id !== undefined) {
+                        latestDictHistoryMap.set(item.id, item);
+                    }
+                });
+            }
             if (badge) badge.textContent = history.length;
 
             if (history && history.length > 0) {
@@ -7210,6 +7566,7 @@
                 listContainer.classList.remove('hidden');
                 listContainer.innerHTML = history.map(item => {
                     const timeStr = new Date(item.timestamp).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+                    const isCollected = Boolean(item.collectedAt);
                     let expHtml = '';
 
                     if (Array.isArray(item.explanations) && item.explanations.length > 0) {
@@ -7235,9 +7592,15 @@
                                         <i class="ph-bold ph-speaker-high text-xs"></i>
                                     </button>
                                 </div>
-                                <div class="flex items-center gap-1.5">
+                                <div class="flex items-center gap-1">
                                     <span class="text-[10px] text-slate-400 bg-white px-1.5 py-0.5 rounded-md border border-slate-200 font-mono">${timeStr}</span>
-                                    <button onclick="onDeleteDictItem(${item.id})" class="text-slate-400 hover:text-rose-600 transition p-1 rounded hover:bg-rose-50" title="删除记录">
+                                    <button type="button" onclick="onSaveDictWordAsNewWord(${item.id}, this)"
+                                            class="${isCollected ? 'text-emerald-600 bg-emerald-50 hover:bg-emerald-100' : 'text-slate-400 hover:text-emerald-600 hover:bg-emerald-50'} transition p-1 rounded cursor-pointer"
+                                            title="${isCollected ? '已保存为生词（点击重新提交）' : '保存为生词'}"
+                                            aria-label="保存为生词">
+                                        <i class="${isCollected ? 'ph-fill ph-book-bookmark' : 'ph-bold ph-book-bookmark'} text-xs"></i>
+                                    </button>
+                                    <button type="button" onclick="onDeleteDictItem(${item.id})" class="text-slate-400 hover:text-rose-600 transition p-1 rounded hover:bg-rose-50 cursor-pointer" title="删除记录">
                                         <i class="ph ph-trash text-xs"></i>
                                     </button>
                                 </div>
