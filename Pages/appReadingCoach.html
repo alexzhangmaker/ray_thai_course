@@ -482,8 +482,8 @@
     </div>
 
     <!-- 原生设置历史记录 Dialog -->
-    <dialog id="settingsDialog" class="rounded-2xl shadow-2xl p-0 border border-gray-200 max-w-xl w-full backdrop:bg-black/50 overflow-hidden">
-        <div class="flex flex-col h-[640px] max-h-[88vh] bg-white">
+    <dialog id="settingsDialog" class="rounded-2xl shadow-2xl p-0 border border-gray-200 max-w-2xl w-full backdrop:bg-black/50 overflow-hidden">
+        <div class="flex flex-col h-[720px] max-h-[90vh] bg-white">
             <!-- 头部 -->
             <div class="px-6 py-4 bg-gray-50 border-b border-gray-100 flex justify-between items-center flex-shrink-0">
                 <h3 class="text-lg font-bold text-gray-800 flex items-center">
@@ -541,6 +541,109 @@
                         </button>
                     </div>
                     <div id="wordCollectSettingsError" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
+                </div>
+
+                <!-- 句子精读 JSON 收集与入库服务配置 (IndexedDB 持久化) -->
+                <div class="p-5 bg-white space-y-3">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                            <i class="fas fa-file-code text-indigo-600"></i>
+                            <span>句子精读 · 收集与入库服务配置</span>
+                        </h4>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold px-2 py-0.5 rounded-full">
+                                IndexedDB 存储
+                            </span>
+                            <button type="button" id="resetSentenceCollectDefaultsBtn" class="text-[11px] text-indigo-700 hover:text-indigo-900 underline font-medium cursor-pointer">
+                                恢复默认 URL
+                            </button>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-500 leading-relaxed">
+                        配置「句子中文翻译视图」中<strong>收集句子JSON</strong>按钮调用的本地句子精读生成接口，以及外部句子精读数据库服务的鉴权凭据。
+                    </p>
+
+                    <div class="space-y-2.5">
+                        <div>
+                            <label for="setting-sentence-collect-url" class="text-[11px] font-bold text-slate-600 block mb-1">
+                                <i class="fas fa-link text-indigo-600 mr-1"></i>句子精读 JSON 生成接口 URL (thai-sentence-collect)
+                            </label>
+                            <input type="text" id="setting-sentence-collect-url" placeholder="http://127.0.0.1:3081/api/v1/apps/thai-sentence-collect"
+                                   class="w-full text-xs bg-slate-50 border border-gray-200 rounded-xl px-3 py-2 text-slate-800 font-mono focus:outline-none focus:border-indigo-500 focus:bg-white transition">
+                        </div>
+
+                        <div>
+                            <label for="setting-sentence-study-base-url" class="text-[11px] font-bold text-slate-600 block mb-1">
+                                <i class="fas fa-database text-indigo-600 mr-1"></i>句子精读数据库服务 API Base URL
+                            </label>
+                            <input type="text" id="setting-sentence-study-base-url" placeholder="https://ray-sentence-intensive-study.ai.studio/api/v1"
+                                   class="w-full text-xs bg-slate-50 border border-gray-200 rounded-xl px-3 py-2 text-slate-800 font-mono focus:outline-none focus:border-indigo-500 focus:bg-white transition">
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label for="setting-sentence-study-refresh-token" class="text-[11px] font-bold text-slate-600 block mb-1">
+                                    <i class="fas fa-sync-alt text-indigo-600 mr-1"></i>Firebase Refresh Token（长期自动续期）
+                                </label>
+                                <div class="relative">
+                                    <input type="password" id="setting-sentence-study-refresh-token" autocomplete="off" placeholder="粘贴 <FIREBASE_REFRESH_TOKEN>"
+                                           class="w-full text-xs bg-slate-50 border border-gray-200 rounded-xl pl-3 pr-8 py-2 text-slate-800 font-mono focus:outline-none focus:border-indigo-500 focus:bg-white transition">
+                                    <button type="button" class="toggle-secret-visibility-btn absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs" data-target="setting-sentence-study-refresh-token" title="显示/隐藏 Refresh Token">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                                <div class="mt-1 text-[10px] leading-snug text-slate-400">
+                                    仅存 IndexedDB；ID Token 过期前自动调用 <code class="font-mono text-slate-500">POST /auth/refresh</code> 续期
+                                </div>
+                            </div>
+                            <div>
+                                <label for="setting-sentence-study-api-key" class="text-[11px] font-bold text-slate-600 block mb-1">
+                                    <i class="fas fa-key text-indigo-600 mr-1"></i>External API Key (X-API-Key)
+                                </label>
+                                <div class="relative">
+                                    <input type="password" id="setting-sentence-study-api-key" autocomplete="off" placeholder="粘贴 <EXTERNAL_API_KEY>"
+                                           class="w-full text-xs bg-slate-50 border border-gray-200 rounded-xl pl-3 pr-8 py-2 text-slate-800 font-mono focus:outline-none focus:border-indigo-500 focus:bg-white transition">
+                                    <button type="button" class="toggle-secret-visibility-btn absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs" data-target="setting-sentence-study-api-key" title="显示/隐藏 API Key">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-1">
+                                <label for="setting-sentence-study-firebase-token" class="text-[11px] font-bold text-slate-600 flex items-center gap-1">
+                                    <i class="fas fa-shield-alt text-indigo-600"></i>
+                                    <span>当前 Firebase ID Token（仅内存缓存，不写入 localStorage）</span>
+                                </label>
+                                <button type="button" id="refreshSentenceStudyTokenBtn" class="text-[11px] text-indigo-600 hover:text-indigo-800 font-semibold flex items-center gap-1 cursor-pointer">
+                                    <i class="fas fa-arrows-rotate text-[10px]"></i>
+                                    <span>立即刷新 Token</span>
+                                </button>
+                            </div>
+                            <div class="relative">
+                                <input type="password" id="setting-sentence-study-firebase-token" autocomplete="off" placeholder="留空即可（配置 Refresh Token 后会自动换取并续期；也可临时粘贴手动测试）"
+                                       class="w-full text-xs bg-slate-50 border border-gray-200 rounded-xl pl-3 pr-8 py-2 text-slate-800 font-mono focus:outline-none focus:border-indigo-500 focus:bg-white transition">
+                                <button type="button" class="toggle-secret-visibility-btn absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs" data-target="setting-sentence-study-firebase-token" title="显示/隐藏 ID Token">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                            <div id="sentenceStudyTokenHint" class="mt-1 text-[10px] leading-snug text-slate-400"></div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <button type="button" id="testSentenceStudyGroupsBtn" class="px-3 py-1.5 text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl transition active:scale-95 flex items-center gap-1.5 cursor-pointer">
+                            <i class="fas fa-plug text-[11px]"></i>
+                            <span>测试连接并查看分组</span>
+                        </button>
+                        <button type="button" id="saveSentenceCollectSettingsBtn" class="px-3.5 py-1.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-sm transition active:scale-95 flex items-center gap-1.5 shrink-0 cursor-pointer">
+                            <i class="fas fa-check text-[11px]"></i>
+                            <span>保存句子配置</span>
+                        </button>
+                    </div>
+                    <div id="sentenceCollectSettingsError" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
+                    <div id="sentenceStudyTestStatus" class="hidden text-xs rounded-xl px-3 py-2"></div>
                 </div>
 
                 <!-- 查词历史列表区域 -->
@@ -1321,6 +1424,26 @@ ${cleanSentence}`;
             }
         }
 
+        async function deleteAppSettingFromDB(key) {
+            try {
+                const db = await initSettingsDB();
+                return await new Promise((resolve, reject) => {
+                    if (!db.objectStoreNames.contains(SETTINGS_STORE_NAME)) {
+                        resolve(true);
+                        return;
+                    }
+                    const tx = db.transaction([SETTINGS_STORE_NAME], 'readwrite');
+                    const store = tx.objectStore(SETTINGS_STORE_NAME);
+                    const req = store.delete(key);
+                    req.onsuccess = () => resolve(true);
+                    req.onerror = (e) => reject(e.target.error);
+                });
+            } catch (err) {
+                console.warn('Failed to delete setting from IndexedDB:', err);
+                return false;
+            }
+        }
+
         async function loadWordCollectSettingsFromDB() {
             try {
                 const db = await initSettingsDB();
@@ -1455,6 +1578,1113 @@ ${cleanSentence}`;
                 showToast(`生词入库服务配置已保存 (${cleanHost}:${cleanPort})`, 'success');
             }
             return true;
+        }
+
+        // ==========================================
+        // 句子精读 JSON 收集与入库服务配置 & 持久化
+        // (注意：Firebase ID Token 严格仅保存在内存中，不持久化到 localStorage / IndexedDB，过期时通过 refreshToken 自动续期)
+        // ==========================================
+        const DEFAULT_SENTENCE_COLLECT_URL = 'http://127.0.0.1:3081/api/v1/apps/thai-sentence-collect';
+        const DEFAULT_SENTENCE_STUDY_API_BASE_URL = 'https://ray-sentence-intensive-study.ai.studio/api/v1';
+        const COLLECTED_SENTENCE_JSON_STORAGE_KEY = 'ThaiReadingCoach_collectedSentenceJson_v1';
+        const SENTENCE_STUDY_TOKEN_REFRESH_BUFFER_MS = 120 * 1000; // 距离过期不足 2 分钟时自动提前续期
+
+        let sentenceCollectSettings = {
+            sentenceCollectUrl: DEFAULT_SENTENCE_COLLECT_URL,
+            sentenceStudyApiBaseUrl: DEFAULT_SENTENCE_STUDY_API_BASE_URL,
+            sentenceStudyRefreshToken: '',
+            sentenceStudyApiKey: ''
+        };
+        // 运行时内存态 ID Token（页面刷新后清空，由 refreshToken 按需自动换取，绝不写入 localStorage）
+        let sentenceCollectRuntime = {
+            firebaseIdToken: '',
+            firebaseIdTokenExpiresAt: 0
+        };
+        let inFlightSentenceTokenRefreshPromise = null;
+        let sentenceCollectSettingsLoaded = false;
+        const collectingSentenceKeys = new Set();
+
+        function normalizeHttpUrl(raw, fallback, stripTrailingSlash = false) {
+            const trimmed = String(raw || '').trim();
+            if (!trimmed) {
+                return stripTrailingSlash ? fallback.replace(/\/+$/, '') : fallback;
+            }
+            try {
+                const parsed = new URL(trimmed);
+                if (!['http:', 'https:'].includes(parsed.protocol)) {
+                    return '';
+                }
+                const str = parsed.toString();
+                return stripTrailingSlash ? str.replace(/\/+$/, '') : str;
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function normalizeBearerToken(raw) {
+            let val = String(raw || '').trim();
+            val = val.replace(/^["'`]+|["'`]+$/g, '').trim();
+            val = val.replace(/^Authorization\s*:\s*/i, '').trim();
+            val = val.replace(/^Bearer\s+/i, '').trim();
+            val = val.replace(/^["'`]+|["'`]+$/g, '').trim();
+            val = val.replace(/\s+/g, '');
+            return val;
+        }
+
+        function normalizeRefreshToken(raw) {
+            let val = String(raw || '').trim();
+            val = val.replace(/^["'`]+|["'`]+$/g, '').trim();
+            val = val.replace(/^refreshToken\s*[:=]\s*/i, '').trim();
+            val = val.replace(/^["'`]+|["'`]+$/g, '').trim();
+            val = val.replace(/\s+/g, '');
+            return val;
+        }
+
+        function normalizeExternalApiKey(raw) {
+            let val = String(raw || '').trim();
+            val = val.replace(/^["'`]+|["'`]+$/g, '').trim();
+            val = val.replace(/^X-API-Key\s*:\s*/i, '').trim();
+            val = val.replace(/^["'`]+|["'`]+$/g, '').trim();
+            return val;
+        }
+
+        function inspectFirebaseIdToken(rawToken) {
+            const token = normalizeBearerToken(rawToken);
+            if (!token) {
+                const hasRefresh = Boolean(normalizeRefreshToken(
+                    document.getElementById('setting-sentence-study-refresh-token')?.value ?? sentenceCollectSettings.sentenceStudyRefreshToken
+                ));
+                return {
+                    status: 'empty',
+                    expiresAt: 0,
+                    message: hasRefresh
+                        ? '内存暂未缓存 ID Token（已配置 Refresh Token，请求时将自动调用 /auth/refresh 换取）'
+                        : '未填写 ID Token 且未配置 Refresh Token（请至少填写 Refresh Token 以支持自动续期）'
+                };
+            }
+            const parts = token.split('.');
+            if (parts.length !== 3) {
+                return { status: 'malformed', expiresAt: 0, message: '格式不是标准 JWT（Firebase ID Token 应以 eyJ 开头并包含两段小数点，请勿填成 UID 或 API Key）' };
+            }
+            try {
+                const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+                const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+                const payload = JSON.parse(atob(padded));
+                const nowSec = Math.floor(Date.now() / 1000);
+                const exp = typeof payload.exp === 'number' ? payload.exp : 0;
+                const expiresAt = exp ? exp * 1000 : 0;
+                const account = payload.email || payload.user_id || payload.sub || '';
+                const project = payload.aud || '';
+                if (exp && nowSec >= exp) {
+                    const expStr = new Date(exp * 1000).toLocaleString('zh-CN', { hour12: false });
+                    return {
+                        status: 'expired',
+                        payload,
+                        expiresAt,
+                        message: `Token 已过期（过期于 ${expStr}），下次请求将自动使用 Refresh Token 续期`
+                    };
+                }
+                const remainMins = exp ? Math.max(1, Math.round((exp - nowSec) / 60)) : null;
+                const infoParts = [];
+                if (account) infoParts.push(`账号: ${account}`);
+                if (project) infoParts.push(`项目: ${project}`);
+                if (remainMins !== null) infoParts.push(`剩余约 ${remainMins} 分钟`);
+                return {
+                    status: 'valid',
+                    payload,
+                    expiresAt,
+                    message: `内存 JWT 有效${infoParts.length ? `（${infoParts.join(' | ')}）` : ''}`
+                };
+            } catch (e) {
+                return { status: 'malformed', expiresAt: 0, message: 'JWT 载荷解析失败，请确认粘贴了完整的 Firebase ID Token' };
+            }
+        }
+
+        function setRuntimeSentenceStudyIdToken(rawToken, expiresInSec = null) {
+            const cleanToken = normalizeBearerToken(rawToken);
+            sentenceCollectRuntime.firebaseIdToken = cleanToken;
+            if (!cleanToken) {
+                sentenceCollectRuntime.firebaseIdTokenExpiresAt = 0;
+            } else {
+                const info = inspectFirebaseIdToken(cleanToken);
+                if (info && info.expiresAt) {
+                    sentenceCollectRuntime.firebaseIdTokenExpiresAt = info.expiresAt;
+                } else if (expiresInSec && Number(expiresInSec) > 0) {
+                    sentenceCollectRuntime.firebaseIdTokenExpiresAt = Date.now() + Number(expiresInSec) * 1000;
+                } else {
+                    sentenceCollectRuntime.firebaseIdTokenExpiresAt = Date.now() + 3600 * 1000;
+                }
+            }
+
+            const tokenInput = document.getElementById('setting-sentence-study-firebase-token');
+            if (tokenInput) {
+                tokenInput.value = cleanToken;
+            }
+            updateSentenceStudyTokenHint(cleanToken);
+        }
+
+        function isRuntimeSentenceStudyIdTokenUsable(token, expiresAtOverride = 0) {
+            const cleanToken = normalizeBearerToken(token);
+            if (!cleanToken) return false;
+            const info = inspectFirebaseIdToken(cleanToken);
+            if (info.status !== 'valid') return false;
+            const effectiveExp = info.expiresAt || expiresAtOverride || 0;
+            if (effectiveExp && Date.now() + SENTENCE_STUDY_TOKEN_REFRESH_BUFFER_MS >= effectiveExp) {
+                return false;
+            }
+            return true;
+        }
+
+        function updateSentenceStudyTokenHint(rawVal) {
+            const hintEl = document.getElementById('sentenceStudyTokenHint');
+            if (!hintEl) return;
+            const info = inspectFirebaseIdToken(rawVal);
+            if (info.status === 'valid') {
+                hintEl.className = 'mt-1 text-[10px] leading-snug text-emerald-600 font-medium';
+                hintEl.textContent = `✓ ${info.message}`;
+            } else if (info.status === 'expired' || info.status === 'malformed') {
+                hintEl.className = 'mt-1 text-[10px] leading-snug text-rose-600 font-medium';
+                hintEl.textContent = `⚠ ${info.message}`;
+            } else {
+                hintEl.className = 'mt-1 text-[10px] leading-snug text-slate-500';
+                hintEl.textContent = info.message;
+            }
+        }
+
+        function getSentenceCollectServiceConfig() {
+            const collectUrl = normalizeHttpUrl(sentenceCollectSettings.sentenceCollectUrl, DEFAULT_SENTENCE_COLLECT_URL, false) || DEFAULT_SENTENCE_COLLECT_URL;
+            const studyBaseUrl = normalizeHttpUrl(sentenceCollectSettings.sentenceStudyApiBaseUrl, DEFAULT_SENTENCE_STUDY_API_BASE_URL, true) || DEFAULT_SENTENCE_STUDY_API_BASE_URL;
+            const refreshToken = normalizeRefreshToken(sentenceCollectSettings.sentenceStudyRefreshToken);
+            const firebaseToken = normalizeBearerToken(sentenceCollectRuntime.firebaseIdToken);
+            const apiKey = normalizeExternalApiKey(sentenceCollectSettings.sentenceStudyApiKey);
+            return {
+                collectUrl,
+                baseUrl: studyBaseUrl,
+                refreshToken,
+                firebaseToken,
+                firebaseTokenExpiresAt: sentenceCollectRuntime.firebaseIdTokenExpiresAt || 0,
+                apiKey
+            };
+        }
+
+        function writeSentenceCollectSettingsBackup(cfg) {
+            try {
+                const existing = readWordCollectSettingsBackup() || {};
+                existing.sentenceCollectUrl = cfg.sentenceCollectUrl;
+                existing.sentenceStudyApiBaseUrl = cfg.sentenceStudyApiBaseUrl;
+                existing.sentenceStudyApiKey = cfg.sentenceStudyApiKey;
+                // 严格禁止将 Firebase ID Token 或 Refresh Token 持久化到 localStorage
+                delete existing.sentenceStudyFirebaseToken;
+                delete existing.sentenceStudyRefreshToken;
+                localStorage.setItem(SETTINGS_STORAGE_BACKUP_KEY, JSON.stringify(existing));
+            } catch (e) {
+                console.warn('Failed to backup sentenceCollect settings to localStorage:', e);
+            }
+        }
+
+        async function loadSentenceCollectSettingsFromDB() {
+            const applyFallbackFromBackup = () => {
+                const backup = readWordCollectSettingsBackup() || {};
+                sentenceCollectSettings.sentenceCollectUrl = normalizeHttpUrl(backup.sentenceCollectUrl, DEFAULT_SENTENCE_COLLECT_URL, false) || DEFAULT_SENTENCE_COLLECT_URL;
+                sentenceCollectSettings.sentenceStudyApiBaseUrl = normalizeHttpUrl(backup.sentenceStudyApiBaseUrl, DEFAULT_SENTENCE_STUDY_API_BASE_URL, true) || DEFAULT_SENTENCE_STUDY_API_BASE_URL;
+                sentenceCollectSettings.sentenceStudyRefreshToken = normalizeRefreshToken(sentenceCollectSettings.sentenceStudyRefreshToken);
+                sentenceCollectSettings.sentenceStudyApiKey = normalizeExternalApiKey(backup.sentenceStudyApiKey);
+                writeSentenceCollectSettingsBackup(sentenceCollectSettings);
+                sentenceCollectSettingsLoaded = true;
+                return sentenceCollectSettings;
+            };
+
+            try {
+                const db = await initSettingsDB();
+                return await new Promise((resolve) => {
+                    if (!db.objectStoreNames.contains(SETTINGS_STORE_NAME)) {
+                        resolve(applyFallbackFromBackup());
+                        return;
+                    }
+                    const tx = db.transaction([SETTINGS_STORE_NAME], 'readonly');
+                    const store = tx.objectStore(SETTINGS_STORE_NAME);
+                    const req = store.getAll();
+                    req.onsuccess = (e) => {
+                        const records = e.target.result || [];
+                        const map = {};
+                        records.forEach(rec => {
+                            if (rec && rec.key && rec.value !== undefined && rec.value !== null) {
+                                map[rec.key] = String(rec.value);
+                            }
+                        });
+                        const backup = readWordCollectSettingsBackup() || {};
+
+                        let collectUrl = map.sentenceCollectUrl || backup.sentenceCollectUrl || DEFAULT_SENTENCE_COLLECT_URL;
+                        let baseUrl = map.sentenceStudyApiBaseUrl || backup.sentenceStudyApiBaseUrl || DEFAULT_SENTENCE_STUDY_API_BASE_URL;
+                        let refreshToken = map.sentenceStudyRefreshToken !== undefined ? map.sentenceStudyRefreshToken : '';
+                        let apiKey = map.sentenceStudyApiKey !== undefined ? map.sentenceStudyApiKey : (backup.sentenceStudyApiKey || '');
+
+                        sentenceCollectSettings.sentenceCollectUrl = normalizeHttpUrl(collectUrl, DEFAULT_SENTENCE_COLLECT_URL, false) || DEFAULT_SENTENCE_COLLECT_URL;
+                        sentenceCollectSettings.sentenceStudyApiBaseUrl = normalizeHttpUrl(baseUrl, DEFAULT_SENTENCE_STUDY_API_BASE_URL, true) || DEFAULT_SENTENCE_STUDY_API_BASE_URL;
+                        sentenceCollectSettings.sentenceStudyRefreshToken = normalizeRefreshToken(refreshToken);
+                        sentenceCollectSettings.sentenceStudyApiKey = normalizeExternalApiKey(apiKey);
+
+                        if (!map.sentenceCollectUrl && backup.sentenceCollectUrl) {
+                            saveAppSettingToDB('sentenceCollectUrl', sentenceCollectSettings.sentenceCollectUrl);
+                        }
+                        if (!map.sentenceStudyApiBaseUrl && backup.sentenceStudyApiBaseUrl) {
+                            saveAppSettingToDB('sentenceStudyApiBaseUrl', sentenceCollectSettings.sentenceStudyApiBaseUrl);
+                        }
+                        if (map.sentenceStudyApiKey === undefined && backup.sentenceStudyApiKey) {
+                            saveAppSettingToDB('sentenceStudyApiKey', sentenceCollectSettings.sentenceStudyApiKey);
+                        }
+                        // 清理历史可能残留在 IndexedDB / localStorage 中的 ID Token，确保 ID Token 绝不持久化
+                        if (map.sentenceStudyFirebaseToken !== undefined) {
+                            deleteAppSettingFromDB('sentenceStudyFirebaseToken');
+                        }
+
+                        writeSentenceCollectSettingsBackup(sentenceCollectSettings);
+                        sentenceCollectSettingsLoaded = true;
+                        resolve(sentenceCollectSettings);
+                    };
+                    req.onerror = () => resolve(applyFallbackFromBackup());
+                });
+            } catch (err) {
+                console.error('Failed to load sentenceCollect settings from IndexedDB:', err);
+                return applyFallbackFromBackup();
+            }
+        }
+
+        function populateSentenceCollectSettingsInputs() {
+            const urlInput = document.getElementById('setting-sentence-collect-url');
+            const baseUrlInput = document.getElementById('setting-sentence-study-base-url');
+            const refreshTokenInput = document.getElementById('setting-sentence-study-refresh-token');
+            const tokenInput = document.getElementById('setting-sentence-study-firebase-token');
+            const apiKeyInput = document.getElementById('setting-sentence-study-api-key');
+            const errEl = document.getElementById('sentenceCollectSettingsError');
+            const statusEl = document.getElementById('sentenceStudyTestStatus');
+
+            if (urlInput) {
+                urlInput.value = sentenceCollectSettings.sentenceCollectUrl || DEFAULT_SENTENCE_COLLECT_URL;
+                urlInput.classList.remove('border-rose-400', 'ring-1', 'ring-rose-200');
+            }
+            if (baseUrlInput) {
+                baseUrlInput.value = sentenceCollectSettings.sentenceStudyApiBaseUrl || DEFAULT_SENTENCE_STUDY_API_BASE_URL;
+                baseUrlInput.classList.remove('border-rose-400', 'ring-1', 'ring-rose-200');
+            }
+            if (refreshTokenInput) {
+                refreshTokenInput.value = sentenceCollectSettings.sentenceStudyRefreshToken || '';
+            }
+            if (tokenInput) {
+                tokenInput.value = sentenceCollectRuntime.firebaseIdToken || '';
+                updateSentenceStudyTokenHint(tokenInput.value);
+            }
+            if (apiKeyInput) apiKeyInput.value = sentenceCollectSettings.sentenceStudyApiKey || '';
+            if (errEl) {
+                errEl.classList.add('hidden');
+                errEl.textContent = '';
+            }
+            if (statusEl) {
+                statusEl.classList.add('hidden');
+                statusEl.innerHTML = '';
+            }
+        }
+
+        async function saveSentenceCollectSettingsFromDialog(showSuccessToast = true) {
+            const urlInput = document.getElementById('setting-sentence-collect-url');
+            const baseUrlInput = document.getElementById('setting-sentence-study-base-url');
+            const refreshTokenInput = document.getElementById('setting-sentence-study-refresh-token');
+            const tokenInput = document.getElementById('setting-sentence-study-firebase-token');
+            const apiKeyInput = document.getElementById('setting-sentence-study-api-key');
+            const errEl = document.getElementById('sentenceCollectSettingsError');
+
+            if (errEl) {
+                errEl.classList.add('hidden');
+                errEl.textContent = '';
+            }
+            if (urlInput) urlInput.classList.remove('border-rose-400', 'ring-1', 'ring-rose-200');
+            if (baseUrlInput) baseUrlInput.classList.remove('border-rose-400', 'ring-1', 'ring-rose-200');
+
+            const rawCollectUrl = urlInput ? urlInput.value.trim() : '';
+            const rawBaseUrl = baseUrlInput ? baseUrlInput.value.trim() : '';
+            const cleanCollectUrl = normalizeHttpUrl(rawCollectUrl, DEFAULT_SENTENCE_COLLECT_URL, false);
+            const cleanBaseUrl = normalizeHttpUrl(rawBaseUrl, DEFAULT_SENTENCE_STUDY_API_BASE_URL, true);
+            const cleanRefreshToken = normalizeRefreshToken(refreshTokenInput ? refreshTokenInput.value : '');
+            const cleanToken = normalizeBearerToken(tokenInput ? tokenInput.value : '');
+            const cleanApiKey = normalizeExternalApiKey(apiKeyInput ? apiKeyInput.value : '');
+
+            if (!cleanCollectUrl) {
+                if (urlInput) {
+                    urlInput.classList.add('border-rose-400', 'ring-1', 'ring-rose-200');
+                    urlInput.focus();
+                }
+                if (errEl) {
+                    errEl.classList.remove('hidden');
+                    errEl.textContent = '句子收集接口 URL 格式无效，请输入完整的 http:// 或 https:// 地址。';
+                }
+                showToast('保存失败：句子收集接口 URL 格式无效', 'error');
+                return false;
+            }
+
+            if (!cleanBaseUrl) {
+                if (baseUrlInput) {
+                    baseUrlInput.classList.add('border-rose-400', 'ring-1', 'ring-rose-200');
+                    baseUrlInput.focus();
+                }
+                if (errEl) {
+                    errEl.classList.remove('hidden');
+                    errEl.textContent = '句子精读数据库服务 API Base URL 格式无效，请输入完整的 http:// 或 https:// 地址。';
+                }
+                showToast('保存失败：句子数据库服务 API Base URL 格式无效', 'error');
+                return false;
+            }
+
+            sentenceCollectSettings.sentenceCollectUrl = cleanCollectUrl;
+            sentenceCollectSettings.sentenceStudyApiBaseUrl = cleanBaseUrl;
+            sentenceCollectSettings.sentenceStudyRefreshToken = cleanRefreshToken;
+            sentenceCollectSettings.sentenceStudyApiKey = cleanApiKey;
+
+            // ID Token 仅存内存，绝不写入 localStorage 或 IndexedDB
+            setRuntimeSentenceStudyIdToken(cleanToken);
+
+            if (urlInput) urlInput.value = cleanCollectUrl;
+            if (baseUrlInput) baseUrlInput.value = cleanBaseUrl;
+            if (refreshTokenInput) refreshTokenInput.value = cleanRefreshToken;
+            if (apiKeyInput) apiKeyInput.value = cleanApiKey;
+
+            writeSentenceCollectSettingsBackup(sentenceCollectSettings);
+            await Promise.all([
+                saveAppSettingToDB('sentenceCollectUrl', cleanCollectUrl),
+                saveAppSettingToDB('sentenceStudyApiBaseUrl', cleanBaseUrl),
+                saveAppSettingToDB('sentenceStudyRefreshToken', cleanRefreshToken),
+                saveAppSettingToDB('sentenceStudyApiKey', cleanApiKey),
+                deleteAppSettingFromDB('sentenceStudyFirebaseToken')
+            ]);
+
+            if (showSuccessToast) {
+                showToast('句子精读收集与入库配置已保存（ID Token 仅保留在内存）', 'success');
+            }
+            return true;
+        }
+
+        function readCollectedSentenceJsonMap() {
+            try {
+                const raw = localStorage.getItem(COLLECTED_SENTENCE_JSON_STORAGE_KEY);
+                if (!raw) return {};
+                const parsed = JSON.parse(raw);
+                return (parsed && typeof parsed === 'object') ? parsed : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function getCollectedSentenceJsonInfo(articleId, pid, sid) {
+            if (!articleId || !pid || !sid) return null;
+            const map = readCollectedSentenceJsonMap();
+            return map[`${articleId}_${pid}_${sid}`] || null;
+        }
+
+        function markSentenceJsonCollected(articleId, pid, sid, info) {
+            if (!articleId || !pid || !sid) return;
+            try {
+                const map = readCollectedSentenceJsonMap();
+                map[`${articleId}_${pid}_${sid}`] = {
+                    groupId: info.groupId || '',
+                    groupName: info.groupName || '',
+                    collectedAt: Date.now()
+                };
+                localStorage.setItem(COLLECTED_SENTENCE_JSON_STORAGE_KEY, JSON.stringify(map));
+            } catch (e) {
+                console.warn('Failed to persist collected sentence status:', e);
+            }
+        }
+
+        function setCollectSentenceBtnState(btnEl, state, detailText = '') {
+            if (!btnEl) return;
+            if (state === 'loading') {
+                btnEl.disabled = true;
+                btnEl.className = 'collect-sentence-json-btn text-indigo-600 bg-indigo-50 border border-indigo-200 p-1 px-1.5 rounded-md transition duration-150 text-xs flex items-center justify-center cursor-wait';
+                btnEl.title = detailText || '正在收集句子JSON...';
+                btnEl.innerHTML = '<i class="fas fa-spinner fa-spin text-xs"></i>';
+            } else if (state === 'collected') {
+                btnEl.disabled = false;
+                btnEl.className = 'collect-sentence-json-btn text-emerald-600 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 p-1 px-1.5 rounded-md transition duration-150 text-xs flex items-center justify-center active:scale-95 cursor-pointer';
+                btnEl.title = detailText || '已收集句子JSON（点击重新收集）';
+                btnEl.innerHTML = '<i class="fas fa-check-circle text-xs"></i>';
+            } else {
+                btnEl.disabled = false;
+                btnEl.className = 'collect-sentence-json-btn text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 p-1 px-1.5 rounded-md transition duration-150 text-xs flex items-center justify-center active:scale-95 border border-transparent cursor-pointer';
+                btnEl.title = detailText || '收集句子JSON';
+                btnEl.innerHTML = '<i class="fas fa-file-code text-xs"></i>';
+            }
+        }
+
+        function tryParseJsonFromText(raw) {
+            if (typeof raw !== 'string') return null;
+            let text = raw.trim();
+            if (!text) return null;
+            const fenceMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+            if (fenceMatch && fenceMatch[1]) {
+                text = fenceMatch[1].trim();
+            }
+            try {
+                return JSON.parse(text);
+            } catch (e) {
+                const firstBrace = text.indexOf('{');
+                const lastBrace = text.lastIndexOf('}');
+                if (firstBrace !== -1 && lastBrace > firstBrace) {
+                    try {
+                        return JSON.parse(text.slice(firstBrace, lastBrace + 1));
+                    } catch (e2) {
+                        return null;
+                    }
+                }
+                return null;
+            }
+        }
+
+        function isSentenceStudyPayloadObject(obj) {
+            if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return false;
+            return Boolean(
+                Array.isArray(obj.chunks) ||
+                obj.sentence_structure ||
+                obj.translations ||
+                (obj.input && typeof obj.input === 'object' && obj.input.thai_sentence)
+            );
+        }
+
+        function extractSentenceStudyJson(resData, rawText, fallbackThaiSentence) {
+            let candidate = resData;
+            if (candidate === null || candidate === undefined) {
+                candidate = tryParseJsonFromText(rawText);
+            }
+
+            const wrapperKeys = ['data', 'result', 'sentenceJson', 'sentence_json', 'sentence', 'json', 'output', 'payload', 'content', 'text'];
+            for (let depth = 0; depth < 6; depth++) {
+                if (typeof candidate === 'string') {
+                    const parsed = tryParseJsonFromText(candidate);
+                    if (!parsed) break;
+                    candidate = parsed;
+                    continue;
+                }
+                if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
+                    break;
+                }
+                if (isSentenceStudyPayloadObject(candidate)) {
+                    break;
+                }
+                let unwrapped = false;
+                for (const key of wrapperKeys) {
+                    if (candidate[key] !== undefined && candidate[key] !== null) {
+                        candidate = candidate[key];
+                        unwrapped = true;
+                        break;
+                    }
+                }
+                if (!unwrapped) break;
+            }
+
+            if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
+                throw new Error('句子收集服务未返回有效的精读 JSON 对象');
+            }
+
+            const cloned = JSON.parse(JSON.stringify(candidate));
+            if (!cloned.input || typeof cloned.input !== 'object') {
+                cloned.input = { thai_sentence: fallbackThaiSentence };
+            } else if (!cloned.input.thai_sentence) {
+                cloned.input.thai_sentence = fallbackThaiSentence;
+            }
+            return cloned;
+        }
+
+        function extractApiErrorMessage(data, rawText, status) {
+            if (data && typeof data === 'object') {
+                if (typeof data.error === 'string' && data.error.trim()) {
+                    return data.error.trim();
+                }
+                if (data.error && typeof data.error === 'object') {
+                    const code = data.error.code ? String(data.error.code).trim() : '';
+                    const msg = data.error.message ? String(data.error.message).trim() : '';
+                    if (code && msg) return `${code}: ${msg}`;
+                    if (msg) return msg;
+                    if (code) return code;
+                    return JSON.stringify(data.error);
+                }
+                if (typeof data.message === 'string' && data.message.trim()) {
+                    return data.message.trim();
+                }
+            }
+            if (rawText && String(rawText).trim()) {
+                return String(rawText).trim().slice(0, 300);
+            }
+            return status ? `HTTP ${status}` : '未知错误';
+        }
+
+        async function requestSentenceCollectJson(thaiSentence, collectUrl) {
+            let response = null;
+            let directFetchError = null;
+
+            try {
+                response = await fetch(collectUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ thai_sentence: thaiSentence })
+                });
+            } catch (err) {
+                directFetchError = err;
+            }
+
+            // 若浏览器直连失败（如 localhost/局域网服务未配置 CORS），自动降级走本地代理转发
+            if (!response && window.location && /^https?:$/i.test(window.location.protocol)) {
+                try {
+                    const proxyRes = await fetch('/api/proxy/thai-sentence-collect', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            url: collectUrl,
+                            thai_sentence: thaiSentence
+                        })
+                    });
+                    if (proxyRes.status !== 404) {
+                        response = proxyRes;
+                    }
+                } catch (proxyErr) {
+                    console.warn('[Sentence Collect] Proxy fallback failed:', proxyErr);
+                }
+            }
+
+            if (!response) {
+                throw new Error(
+                    (directFetchError && directFetchError.message ? `${directFetchError.message} ` : '') +
+                    `(无法连接句子收集服务 ${collectUrl}，请确认服务已启动或重启本地后端以启用代理)`
+                );
+            }
+
+            const rawText = await response.text().catch(() => '');
+            let resData = null;
+            try {
+                resData = rawText ? JSON.parse(rawText) : null;
+            } catch (e) {
+                resData = null;
+            }
+
+            if (!response.ok || (resData && resData.success === false)) {
+                const errDetail = extractApiErrorMessage(resData, rawText, response.status);
+                throw new Error(`句子收集接口失败: ${errDetail}`);
+            }
+
+            return extractSentenceStudyJson(resData, rawText, thaiSentence);
+        }
+
+        async function executeRawSentenceStudyFetch(subPath, { method, body, headers, baseUrl }) {
+            const cleanSubPath = subPath.startsWith('/') ? subPath : `/${subPath}`;
+            const cleanBaseUrl = (baseUrl || DEFAULT_SENTENCE_STUDY_API_BASE_URL).replace(/\/+$/, '');
+            const serializedBody = (body !== undefined && ['POST', 'PUT', 'PATCH'].includes(method))
+                ? (typeof body === 'string' ? body : JSON.stringify(body))
+                : undefined;
+
+            let response = null;
+            let lastError = null;
+            let proxyNotFound = false;
+
+            // 优先通过本地代理访问外部域名，避免浏览器 CORS 预检（OPTIONS 不带 X-API-Key 会被外部服务 403 拒绝）
+            if (window.location && /^https?:$/i.test(window.location.protocol)) {
+                try {
+                    const proxyRes = await fetch(`/api/proxy/sentence-study${cleanSubPath}`, {
+                        method,
+                        headers: {
+                            ...headers,
+                            'X-Target-Base': cleanBaseUrl
+                        },
+                        body: serializedBody
+                    });
+                    if (proxyRes.status === 404) {
+                        proxyNotFound = true;
+                    } else {
+                        response = proxyRes;
+                    }
+                } catch (proxyErr) {
+                    lastError = proxyErr;
+                    console.warn('[Sentence Study] Proxy request failed, trying direct:', proxyErr);
+                }
+            }
+
+            if (!response) {
+                try {
+                    response = await fetch(`${cleanBaseUrl}${cleanSubPath}`, {
+                        method,
+                        headers,
+                        body: serializedBody
+                    });
+                } catch (directErr) {
+                    lastError = directErr;
+                }
+            }
+
+            if (!response) {
+                if (proxyNotFound) {
+                    throw new Error(
+                        '本地代理接口 /api/proxy/sentence-study 返回 404（后端服务尚未重启加载最新路由），且浏览器直连外部接口被跨域拦截。请先重启本地后端服务 (BEServices/server.js) 后重试！'
+                    );
+                }
+                throw new Error(
+                    (lastError && lastError.message ? `${lastError.message} ` : '') +
+                    `(无法连接句子精读数据库服务 ${cleanBaseUrl})`
+                );
+            }
+
+            const rawText = await response.text().catch(() => '');
+            let data = null;
+            try {
+                data = rawText ? JSON.parse(rawText) : null;
+            } catch (e) {
+                data = null;
+            }
+
+            return { response, data, rawText, proxyNotFound };
+        }
+
+        async function refreshSentenceStudyIdToken(config = null) {
+            if (inFlightSentenceTokenRefreshPromise) {
+                return inFlightSentenceTokenRefreshPromise;
+            }
+
+            const effectiveCfg = config || getSentenceCollectServiceConfig();
+            const refreshToken = normalizeRefreshToken(effectiveCfg.refreshToken || sentenceCollectSettings.sentenceStudyRefreshToken);
+            if (!refreshToken) {
+                throw new Error('未配置 Firebase Refresh Token，无法自动续期 ID Token。请在「设置」中填入 Refresh Token。');
+            }
+
+            inFlightSentenceTokenRefreshPromise = (async () => {
+                const headers = {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json'
+                };
+                if (effectiveCfg.apiKey) {
+                    headers['X-API-Key'] = effectiveCfg.apiKey;
+                }
+
+                const { response, data, rawText, proxyNotFound } = await executeRawSentenceStudyFetch('/auth/refresh', {
+                    method: 'POST',
+                    body: { refreshToken },
+                    headers,
+                    baseUrl: effectiveCfg.baseUrl
+                });
+
+                if (!response.ok || (data && data.success === false)) {
+                    const detail = extractApiErrorMessage(data, rawText, response.status);
+                    const proxyHint = proxyNotFound ? '（本地代理返回 404，请先重启后端 BEServices/server.js）' : '';
+                    throw new Error(`自动刷新 Firebase ID Token 失败 (${response.status}): ${detail}${proxyHint}`);
+                }
+
+                const payload = (data && data.data && typeof data.data === 'object') ? data.data : (data || {});
+                const newIdToken = normalizeBearerToken(payload.idToken || payload.id_token || payload.token || '');
+                if (!newIdToken) {
+                    throw new Error('刷新接口未返回有效的 idToken');
+                }
+
+                const expiresIn = Number(payload.expiresIn || payload.expires_in || 3600);
+                setRuntimeSentenceStudyIdToken(newIdToken, expiresIn);
+
+                // 若服务端返回了轮换后的新 refreshToken，自动同步更新到内存与 IndexedDB（不写 localStorage）
+                const rotatedRefreshToken = normalizeRefreshToken(payload.refreshToken || payload.refresh_token || '');
+                if (rotatedRefreshToken && rotatedRefreshToken !== sentenceCollectSettings.sentenceStudyRefreshToken) {
+                    sentenceCollectSettings.sentenceStudyRefreshToken = rotatedRefreshToken;
+                    const refreshInput = document.getElementById('setting-sentence-study-refresh-token');
+                    if (refreshInput) refreshInput.value = rotatedRefreshToken;
+                    await saveAppSettingToDB('sentenceStudyRefreshToken', rotatedRefreshToken);
+                }
+
+                return {
+                    idToken: newIdToken,
+                    refreshToken: rotatedRefreshToken || refreshToken,
+                    expiresIn,
+                    userId: payload.userId || payload.user_id || ''
+                };
+            })();
+
+            try {
+                return await inFlightSentenceTokenRefreshPromise;
+            } finally {
+                inFlightSentenceTokenRefreshPromise = null;
+            }
+        }
+
+        async function ensureValidSentenceStudyIdToken(config = null, { forceRefresh = false } = {}) {
+            const effectiveCfg = config || getSentenceCollectServiceConfig();
+            const currentToken = normalizeBearerToken(
+                sentenceCollectRuntime.firebaseIdToken || effectiveCfg.firebaseToken
+            );
+
+            if (!forceRefresh && isRuntimeSentenceStudyIdTokenUsable(currentToken, sentenceCollectRuntime.firebaseIdTokenExpiresAt)) {
+                return currentToken;
+            }
+
+            const refreshToken = normalizeRefreshToken(
+                effectiveCfg.refreshToken || sentenceCollectSettings.sentenceStudyRefreshToken
+            );
+            if (refreshToken) {
+                const refreshed = await refreshSentenceStudyIdToken(effectiveCfg);
+                return refreshed.idToken;
+            }
+
+            if (currentToken) {
+                return currentToken;
+            }
+
+            throw new Error('未获取到有效的 Firebase ID Token，请在「设置」中配置 Firebase Refresh Token（推荐）或临时填入 ID Token。');
+        }
+
+        async function callSentenceStudyApi(subPath, options = {}) {
+            const cfg = options.config || getSentenceCollectServiceConfig();
+            const method = (options.method || 'GET').toUpperCase();
+            const skipBearer = Boolean(options.skipBearer);
+            const skipAutoRefresh = Boolean(options.skipAutoRefresh);
+
+            const buildHeaders = (bearerToken) => {
+                const headers = {
+                    'Accept': 'application/json'
+                };
+                if (['POST', 'PUT', 'PATCH'].includes(method)) {
+                    headers['Content-Type'] = 'application/json';
+                }
+                if (!skipBearer && bearerToken) {
+                    headers['Authorization'] = `Bearer ${bearerToken}`;
+                }
+                if (cfg.apiKey) {
+                    headers['X-API-Key'] = cfg.apiKey;
+                }
+                return headers;
+            };
+
+            let activeBearerToken = '';
+            if (!skipBearer) {
+                activeBearerToken = await ensureValidSentenceStudyIdToken(cfg, { forceRefresh: false });
+            }
+
+            let result = await executeRawSentenceStudyFetch(subPath, {
+                method,
+                body: options.body,
+                headers: buildHeaders(activeBearerToken),
+                baseUrl: cfg.baseUrl
+            });
+
+            // 若接口返回 401（如 Token 刚失效），且配置了 refreshToken，则自动强制续期并重试一次
+            const hasRefreshToken = Boolean(normalizeRefreshToken(cfg.refreshToken || sentenceCollectSettings.sentenceStudyRefreshToken));
+            if (!skipBearer && !skipAutoRefresh && result.response.status === 401 && hasRefreshToken) {
+                console.info('[Sentence Study] Received 401, refreshing Firebase ID Token and retrying once...');
+                const refreshedToken = await ensureValidSentenceStudyIdToken(cfg, { forceRefresh: true });
+                result = await executeRawSentenceStudyFetch(subPath, {
+                    method,
+                    body: options.body,
+                    headers: buildHeaders(refreshedToken),
+                    baseUrl: cfg.baseUrl
+                });
+            }
+
+            return result;
+        }
+
+        function extractGroupsArray(data) {
+            if (!data) return null;
+            if (Array.isArray(data)) return data;
+            if (typeof data !== 'object') return null;
+            if (Array.isArray(data.groups)) return data.groups;
+            if (Array.isArray(data.data)) return data.data;
+            if (data.data && typeof data.data === 'object') {
+                if (Array.isArray(data.data.groups)) return data.data.groups;
+                if (Array.isArray(data.data.items)) return data.data.items;
+                if (Array.isArray(data.data.list)) return data.data.list;
+            }
+            if (Array.isArray(data.items)) return data.items;
+            if (Array.isArray(data.list)) return data.list;
+            if (Array.isArray(data.result)) return data.result;
+            return null;
+        }
+
+        function getSentenceGroupId(group) {
+            if (!group || typeof group !== 'object') return '';
+            return String(group.id || group.groupId || group.group_id || group._id || '').trim();
+        }
+
+        function getSentenceGroupName(group) {
+            if (!group || typeof group !== 'object') return '';
+            return String(group.name || group.title || group.groupName || '').trim();
+        }
+
+        function extractSingleGroupObject(data) {
+            if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+            const candidates = [
+                data.group,
+                data.data && data.data.group,
+                data.data,
+                data.result,
+                data
+            ];
+            for (const c of candidates) {
+                if (c && typeof c === 'object' && !Array.isArray(c) && getSentenceGroupId(c)) {
+                    return c;
+                }
+            }
+            return null;
+        }
+
+        function normalizeSubjectMatchKey(name) {
+            return String(name || '').trim().toLowerCase().replace(/[\s\-_]+/g, '');
+        }
+
+        function matchGroupBySubjectInfo(groups, subjectInfo) {
+            if (!Array.isArray(groups) || groups.length === 0) return null;
+            const candidates = (subjectInfo && Array.isArray(subjectInfo.candidates) && subjectInfo.candidates.length > 0)
+                ? subjectInfo.candidates
+                : [subjectInfo && subjectInfo.primaryName ? subjectInfo.primaryName : ''].filter(Boolean);
+
+            // 1. 精确匹配（忽略首尾空格与大小写）
+            for (const cand of candidates) {
+                const lower = cand.trim().toLowerCase();
+                const found = groups.find(g => getSentenceGroupName(g).toLowerCase() === lower);
+                if (found && getSentenceGroupId(found)) return found;
+            }
+
+            // 2. 宽松匹配（忽略短横线、下划线与空格，如 泰语读写-3 与 泰语读写3）
+            for (const cand of candidates) {
+                const norm = normalizeSubjectMatchKey(cand);
+                if (!norm) continue;
+                const found = groups.find(g => normalizeSubjectMatchKey(getSentenceGroupName(g)) === norm);
+                if (found && getSentenceGroupId(found)) return found;
+            }
+
+            return null;
+        }
+
+        window.coursesNameMap = window.coursesNameMap || {};
+        window.selectedArticleCourseId = null;
+
+        async function resolveCurrentArticleSubjectInfo() {
+            const article = window.currentArticle || {};
+            if (Object.keys(window.coursesNameMap).length === 0 && Array.isArray(article.courses) && article.courses.length > 0) {
+                try {
+                    const res = await fetch('/api/courses');
+                    if (res.ok) {
+                        const courses = await res.json();
+                        if (Array.isArray(courses)) {
+                            courses.forEach(c => {
+                                if (c && c.id && c.name) {
+                                    window.coursesNameMap[c.id] = c.name;
+                                }
+                            });
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Failed to fetch courses for subject resolution:', e);
+                }
+            }
+
+            let courseName = '';
+            if (window.selectedArticleCourseId && window.coursesNameMap[window.selectedArticleCourseId]) {
+                courseName = String(window.coursesNameMap[window.selectedArticleCourseId]).trim();
+            }
+            if (!courseName && Array.isArray(article.courses)) {
+                for (const assoc of article.courses) {
+                    if (assoc && assoc.courseId && window.coursesNameMap[assoc.courseId]) {
+                        courseName = String(window.coursesNameMap[assoc.courseId]).trim();
+                        break;
+                    }
+                }
+            }
+
+            const rawSubject = String(article.subject || '').trim();
+            const candidates = [];
+            if (courseName) candidates.push(courseName);
+            if (rawSubject && !candidates.includes(rawSubject)) candidates.push(rawSubject);
+
+            const primaryName = courseName || rawSubject || '泰语阅读';
+            if (candidates.length === 0) candidates.push(primaryName);
+
+            return {
+                primaryName,
+                courseName,
+                rawSubject,
+                candidates
+            };
+        }
+
+        async function fetchSentenceStudyGroups(config) {
+            const { response, data, rawText, proxyNotFound } = await callSentenceStudyApi('/groups', {
+                method: 'GET',
+                config
+            });
+
+            if (response.status === 401 || response.status === 403) {
+                const detail = extractApiErrorMessage(data, rawText, response.status);
+                const tokenDiag = inspectFirebaseIdToken(sentenceCollectRuntime.firebaseIdToken || (config && config.firebaseToken));
+                const tokenHint = tokenDiag.status !== 'valid' ? `【Token 诊断：${tokenDiag.message}】` : `【当前 ${tokenDiag.message}】`;
+                const proxyHint = proxyNotFound ? '（检测到本地代理 /api/proxy/sentence-study 返回 404，请先重启后端 BEServices/server.js）' : '';
+                throw new Error(`鉴权失败 (${response.status})：${detail}。${tokenHint}${proxyHint}`);
+            }
+
+            if (!response.ok) {
+                const detail = extractApiErrorMessage(data, rawText, response.status);
+                const err = new Error(`获取句子分组列表失败 (${response.status}): ${detail}`);
+                err.status = response.status;
+                throw err;
+            }
+
+            const groups = extractGroupsArray(data);
+            return Array.isArray(groups) ? groups : [];
+        }
+
+        async function resolveOrCreateSentenceGroup(subjectInfo, config) {
+            // 1. 先查询已有句子分组并按当前文章科目名匹配
+            try {
+                const existingGroups = await fetchSentenceStudyGroups(config);
+                const matched = matchGroupBySubjectInfo(existingGroups, subjectInfo);
+                if (matched) {
+                    return {
+                        id: getSentenceGroupId(matched),
+                        name: getSentenceGroupName(matched) || subjectInfo.primaryName,
+                        created: false
+                    };
+                }
+            } catch (getErr) {
+                // 鉴权失败直接抛出；若是 GET 不被支持 (405) 或其它获取异常则继续尝试 POST /groups
+                if (getErr.message && getErr.message.includes('鉴权失败')) {
+                    throw getErr;
+                }
+                console.warn('[Sentence Study] GET /groups did not yield a match, proceeding to POST /groups:', getErr);
+            }
+
+            // 2. 若未找到对应科目分组，通过 POST /groups 创建（或获取）分组
+            const groupPayload = {
+                name: subjectInfo.primaryName,
+                description: `泰语语篇阅读训练 - ${subjectInfo.primaryName}`,
+                badgeColor: 'amber'
+            };
+
+            const { response, data, rawText, proxyNotFound } = await callSentenceStudyApi('/groups', {
+                method: 'POST',
+                body: groupPayload,
+                config
+            });
+
+            if (response.status === 401 || response.status === 403) {
+                const detail = extractApiErrorMessage(data, rawText, response.status);
+                const proxyHint = proxyNotFound ? '（检测到本地代理返回 404，请先重启后端 BEServices/server.js）' : '';
+                throw new Error(`鉴权失败 (${response.status})：${detail}。请在「设置」中检查 Firebase ID Token 与 X-API-Key${proxyHint}`);
+            }
+
+            // 若接口直接返回了分组数组，则按科目名匹配
+            const groupsList = extractGroupsArray(data);
+            if (Array.isArray(groupsList) && groupsList.length > 0) {
+                const matched = matchGroupBySubjectInfo(groupsList, subjectInfo);
+                if (matched) {
+                    return {
+                        id: getSentenceGroupId(matched),
+                        name: getSentenceGroupName(matched) || subjectInfo.primaryName,
+                        created: false
+                    };
+                }
+            }
+
+            const groupObj = extractSingleGroupObject(data);
+            if (response.ok && groupObj) {
+                return {
+                    id: getSentenceGroupId(groupObj),
+                    name: getSentenceGroupName(groupObj) || subjectInfo.primaryName,
+                    created: true
+                };
+            }
+
+            // 若返回 409 已存在但未带 id，则再查一次分组列表
+            if (response.status === 409) {
+                const retryGroups = await fetchSentenceStudyGroups(config);
+                const matched = matchGroupBySubjectInfo(retryGroups, subjectInfo);
+                if (matched) {
+                    return {
+                        id: getSentenceGroupId(matched),
+                        name: getSentenceGroupName(matched) || subjectInfo.primaryName,
+                        created: false
+                    };
+                }
+            }
+
+            const detail = extractApiErrorMessage(data, rawText, response.status);
+            throw new Error(`创建或获取科目分组「${subjectInfo.primaryName}」失败: ${detail}`);
+        }
+
+        async function handleCollectSentenceJsonClick(pid, sid, thaiText, btnEl) {
+            const cleanSentence = String(thaiText || '').replace(/\s+/g, ' ').trim();
+            if (!cleanSentence) {
+                showToast('当前句子内容为空，无法收集', 'error');
+                return;
+            }
+
+            const articleId = window.activeArticleUuid || 'unknown';
+            const lockKey = `${articleId}_${pid}_${sid}`;
+            if (collectingSentenceKeys.has(lockKey)) return;
+
+            if (!sentenceCollectSettingsLoaded) {
+                await loadSentenceCollectSettingsFromDB();
+            }
+
+            const cfg = getSentenceCollectServiceConfig();
+            if (!cfg.refreshToken && !cfg.firebaseToken) {
+                showToast('请先在顶部「设置」中配置 Firebase Refresh Token（推荐，可自动续期）或临时 ID Token', 'error');
+                return;
+            }
+
+            const prevInfo = getCollectedSentenceJsonInfo(articleId, pid, sid);
+            collectingSentenceKeys.add(lockKey);
+            setCollectSentenceBtnState(btnEl, 'loading', '步骤 1/3：正在调用句子收集接口生成精读 JSON...');
+            showToast('正在生成句子精读 JSON...', 'info');
+
+            try {
+                // 步骤 1：调用配置的句子收集 URL 获得句子的精读 JSON
+                const sentenceJson = await requestSentenceCollectJson(cleanSentence, cfg.collectUrl);
+
+                // 步骤 2：根据当前文章所属的科目名获取/创建句子分组
+                const subjectInfo = await resolveCurrentArticleSubjectInfo();
+                setCollectSentenceBtnState(btnEl, 'loading', `步骤 2/3：正在匹配科目分组「${subjectInfo.primaryName}」...`);
+                const group = await resolveOrCreateSentenceGroup(subjectInfo, cfg);
+                if (!group || !group.id) {
+                    throw new Error(`未能解析科目「${subjectInfo.primaryName}」对应的句子分组 ID`);
+                }
+
+                // 步骤 3：将句子精读 JSON 提交至该分组
+                setCollectSentenceBtnState(btnEl, 'loading', `步骤 3/3：正在保存到分组「${group.name}」...`);
+                const { response, data, rawText, proxyNotFound } = await callSentenceStudyApi(`/groups/${encodeURIComponent(group.id)}/sentences`, {
+                    method: 'POST',
+                    body: { data: sentenceJson },
+                    config: cfg
+                });
+
+                if (response.status === 401 || response.status === 403) {
+                    const detail = extractApiErrorMessage(data, rawText, response.status);
+                    const proxyHint = proxyNotFound ? '（检测到本地代理返回 404，请先重启后端 BEServices/server.js）' : '';
+                    throw new Error(`鉴权失败 (${response.status})：${detail}。请检查 Firebase ID Token 与 X-API-Key${proxyHint}`);
+                }
+
+                if (!response.ok || (data && data.success === false)) {
+                    const detail = extractApiErrorMessage(data, rawText, response.status);
+                    throw new Error(`保存到句子分组失败 (${response.status}): ${detail}`);
+                }
+
+                markSentenceJsonCollected(articleId, pid, sid, {
+                    groupId: group.id,
+                    groupName: group.name
+                });
+                setCollectSentenceBtnState(btnEl, 'collected', `已收集句子JSON（分组：${group.name}）· 点击重新收集`);
+                showToast(`已收集句子 JSON 并加入分组「${group.name}」${group.created ? '（已自动新建分组）' : ''}`, 'success');
+            } catch (err) {
+                console.error('[Sentence Collect JSON] Failed:', err);
+                if (prevInfo) {
+                    setCollectSentenceBtnState(btnEl, 'collected', `已收集句子JSON（分组：${prevInfo.groupName}）· 点击重新收集`);
+                } else {
+                    setCollectSentenceBtnState(btnEl, 'default', '收集句子JSON');
+                }
+                showToast(`收集句子JSON失败：${err.message || '请求异常'}`, 'error');
+            } finally {
+                collectingSentenceKeys.delete(lockKey);
+            }
         }
 
         // ==========================================
@@ -2123,9 +3353,172 @@ ${cleanSentence}`;
             });
         }
 
+        // 句子精读收集配置对话框事件绑定
+        const resetSentenceCollectDefaultsBtn = document.getElementById('resetSentenceCollectDefaultsBtn');
+        const saveSentenceCollectSettingsBtn = document.getElementById('saveSentenceCollectSettingsBtn');
+        const testSentenceStudyGroupsBtn = document.getElementById('testSentenceStudyGroupsBtn');
+        const refreshSentenceStudyTokenBtn = document.getElementById('refreshSentenceStudyTokenBtn');
+        const sentenceStudyFirebaseTokenInput = document.getElementById('setting-sentence-study-firebase-token');
+        const sentenceStudyRefreshTokenInput = document.getElementById('setting-sentence-study-refresh-token');
+
+        if (sentenceStudyFirebaseTokenInput) {
+            sentenceStudyFirebaseTokenInput.addEventListener('input', (e) => {
+                updateSentenceStudyTokenHint(e.target.value);
+            });
+        }
+
+        if (sentenceStudyRefreshTokenInput) {
+            sentenceStudyRefreshTokenInput.addEventListener('input', () => {
+                const tokenVal = sentenceStudyFirebaseTokenInput ? sentenceStudyFirebaseTokenInput.value : '';
+                updateSentenceStudyTokenHint(tokenVal);
+            });
+        }
+
+        if (refreshSentenceStudyTokenBtn) {
+            refreshSentenceStudyTokenBtn.addEventListener('click', async () => {
+                const statusEl = document.getElementById('sentenceStudyTestStatus');
+                const ok = await saveSentenceCollectSettingsFromDialog(false);
+                if (!ok) return;
+
+                const cfg = getSentenceCollectServiceConfig();
+                if (!cfg.refreshToken) {
+                    if (statusEl) {
+                        statusEl.className = 'text-xs rounded-xl px-3 py-2 bg-amber-50 border border-amber-200 text-amber-800';
+                        statusEl.innerHTML = '<i class="fas fa-exclamation-triangle mr-1.5"></i>请先填写 Firebase Refresh Token 后再点击刷新。';
+                    }
+                    showToast('请先填写 Firebase Refresh Token', 'error');
+                    return;
+                }
+
+                refreshSentenceStudyTokenBtn.disabled = true;
+                const origHtml = refreshSentenceStudyTokenBtn.innerHTML;
+                refreshSentenceStudyTokenBtn.innerHTML = '<i class="fas fa-spinner fa-spin text-[10px]"></i><span>刷新中...</span>';
+                if (statusEl) {
+                    statusEl.className = 'text-xs rounded-xl px-3 py-2 bg-slate-50 border border-slate-200 text-slate-600';
+                    statusEl.innerHTML = '<i class="fas fa-spinner fa-spin mr-1.5"></i>正在调用 POST /api/v1/auth/refresh 换取新的 Firebase ID Token...';
+                }
+
+                try {
+                    const refreshed = await refreshSentenceStudyIdToken(cfg);
+                    const mins = Math.max(1, Math.round((refreshed.expiresIn || 3600) / 60));
+                    if (statusEl) {
+                        statusEl.className = 'text-xs rounded-xl px-3 py-2 bg-emerald-50 border border-emerald-200 text-emerald-800';
+                        statusEl.innerHTML = `<i class="fas fa-check-circle text-emerald-600 mr-1.5"></i>已成功刷新 Firebase ID Token（仅存内存，有效期约 ${mins} 分钟${refreshed.userId ? `，UID: ${escapeHtml(refreshed.userId)}` : ''}）。`;
+                    }
+                    showToast('Firebase ID Token 已自动续期（仅存内存）', 'success');
+                } catch (err) {
+                    if (statusEl) {
+                        statusEl.className = 'text-xs rounded-xl px-3 py-2 bg-rose-50 border border-rose-200 text-rose-700';
+                        statusEl.innerHTML = `<i class="fas fa-times-circle mr-1.5"></i>${escapeHtml(err.message || '刷新 Token 失败')}`;
+                    }
+                    showToast(`刷新 Token 失败：${err.message || '请求异常'}`, 'error');
+                } finally {
+                    refreshSentenceStudyTokenBtn.disabled = false;
+                    refreshSentenceStudyTokenBtn.innerHTML = origHtml;
+                }
+            });
+        }
+
+        if (resetSentenceCollectDefaultsBtn) {
+            resetSentenceCollectDefaultsBtn.addEventListener('click', () => {
+                const urlInput = document.getElementById('setting-sentence-collect-url');
+                const baseUrlInput = document.getElementById('setting-sentence-study-base-url');
+                const errEl = document.getElementById('sentenceCollectSettingsError');
+                if (urlInput) {
+                    urlInput.value = DEFAULT_SENTENCE_COLLECT_URL;
+                    urlInput.classList.remove('border-rose-400', 'ring-1', 'ring-rose-200');
+                }
+                if (baseUrlInput) {
+                    baseUrlInput.value = DEFAULT_SENTENCE_STUDY_API_BASE_URL;
+                    baseUrlInput.classList.remove('border-rose-400', 'ring-1', 'ring-rose-200');
+                }
+                if (errEl) {
+                    errEl.classList.add('hidden');
+                    errEl.textContent = '';
+                }
+            });
+        }
+
+        if (saveSentenceCollectSettingsBtn) {
+            saveSentenceCollectSettingsBtn.addEventListener('click', async () => {
+                await saveSentenceCollectSettingsFromDialog(true);
+            });
+        }
+
+        if (testSentenceStudyGroupsBtn) {
+            testSentenceStudyGroupsBtn.addEventListener('click', async () => {
+                const statusEl = document.getElementById('sentenceStudyTestStatus');
+                const ok = await saveSentenceCollectSettingsFromDialog(false);
+                if (!ok) return;
+
+                const cfg = getSentenceCollectServiceConfig();
+                if (!cfg.refreshToken && !cfg.firebaseToken) {
+                    if (statusEl) {
+                        statusEl.className = 'text-xs rounded-xl px-3 py-2 bg-amber-50 border border-amber-200 text-amber-800';
+                        statusEl.innerHTML = '<i class="fas fa-exclamation-triangle mr-1.5"></i>请先填写 Firebase Refresh Token（推荐，可自动续期）或临时 ID Token 后再测试连接。';
+                    }
+                    return;
+                }
+
+                testSentenceStudyGroupsBtn.disabled = true;
+                const origHtml = testSentenceStudyGroupsBtn.innerHTML;
+                testSentenceStudyGroupsBtn.innerHTML = '<i class="fas fa-spinner fa-spin text-[11px]"></i><span>正在测试...</span>';
+                if (statusEl) {
+                    statusEl.className = 'text-xs rounded-xl px-3 py-2 bg-slate-50 border border-slate-200 text-slate-600';
+                    statusEl.innerHTML = '<i class="fas fa-spinner fa-spin mr-1.5"></i>正在连接句子精读数据库服务并拉取分组列表...';
+                }
+
+                try {
+                    const groups = await fetchSentenceStudyGroups(cfg);
+                    if (statusEl) {
+                        statusEl.className = 'text-xs rounded-xl px-3 py-2 bg-emerald-50 border border-emerald-200 text-emerald-800 space-y-1.5';
+                        if (groups.length > 0) {
+                            const tagsHtml = groups.map(g => {
+                                const name = escapeHtml(getSentenceGroupName(g) || '未命名分组');
+                                const gid = escapeHtml(getSentenceGroupId(g));
+                                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-emerald-200 text-[11px] font-medium text-emerald-800" title="ID: ${gid}">${name}</span>`;
+                            }).join('');
+                            statusEl.innerHTML = `
+                                <div class="font-semibold"><i class="fas fa-check-circle text-emerald-600 mr-1.5"></i>连接成功！共获取到 ${groups.length} 个句子分组：</div>
+                                <div class="flex flex-wrap gap-1.5">${tagsHtml}</div>
+                            `;
+                        } else {
+                            statusEl.innerHTML = '<div class="font-semibold"><i class="fas fa-check-circle text-emerald-600 mr-1.5"></i>连接成功！当前暂无分组，收集句子时将按文章科目名自动创建分组。</div>';
+                        }
+                    }
+                } catch (err) {
+                    if (statusEl) {
+                        statusEl.className = 'text-xs rounded-xl px-3 py-2 bg-rose-50 border border-rose-200 text-rose-700';
+                        statusEl.innerHTML = `<i class="fas fa-times-circle mr-1.5"></i>${escapeHtml(err.message || '连接测试失败')}`;
+                    }
+                } finally {
+                    testSentenceStudyGroupsBtn.disabled = false;
+                    testSentenceStudyGroupsBtn.innerHTML = origHtml;
+                }
+            });
+        }
+
+        document.querySelectorAll('.toggle-secret-visibility-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const targetId = btn.dataset.target;
+                const inputEl = targetId ? document.getElementById(targetId) : null;
+                if (!inputEl) return;
+                const isPassword = inputEl.type === 'password';
+                inputEl.type = isPassword ? 'text' : 'password';
+                const icon = btn.querySelector('i');
+                if (icon) {
+                    icon.className = isPassword ? 'fas fa-eye-slash' : 'fas fa-eye';
+                }
+            });
+        });
+
         settingsBtn.addEventListener('click', async () => {
-            await loadWordCollectSettingsFromDB();
+            await Promise.all([
+                loadWordCollectSettingsFromDB(),
+                loadSentenceCollectSettingsFromDB()
+            ]);
             populateWordCollectSettingsInputs();
+            populateSentenceCollectSettingsInputs();
             await renderHistoryInDialog();
             settingsDialog.showModal();
         });
@@ -2135,10 +3528,12 @@ ${cleanSentence}`;
         });
 
         closeSettingsFooterBtn.addEventListener('click', async () => {
-            const ok = await saveWordCollectSettingsFromDialog(true);
-            if (ok) {
-                settingsDialog.close();
-            }
+            const wordOk = await saveWordCollectSettingsFromDialog(false);
+            if (!wordOk) return;
+            const sentenceOk = await saveSentenceCollectSettingsFromDialog(false);
+            if (!sentenceOk) return;
+            showToast('所有服务配置已保存', 'success');
+            settingsDialog.close();
         });
 
         settingsDialog.addEventListener('click', (e) => {
@@ -2375,6 +3770,14 @@ ${cleanSentence}`;
                     const cleanThai = getCleanText(s.html_render);
                     const escapedThai = escapeHtml(cleanThai);
                     const sentenceIndex = sid.replace(/^[^\d]*/, '') || sid;
+                    const collectedInfo = getCollectedSentenceJsonInfo(window.activeArticleUuid, pid, sid);
+                    const collectBtnClass = collectedInfo
+                        ? 'collect-sentence-json-btn text-emerald-600 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 p-1 px-1.5 rounded-md transition duration-150 text-xs flex items-center justify-center active:scale-95 cursor-pointer'
+                        : 'collect-sentence-json-btn text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 p-1 px-1.5 rounded-md transition duration-150 text-xs flex items-center justify-center active:scale-95 border border-transparent cursor-pointer';
+                    const collectBtnIcon = collectedInfo ? 'fas fa-check-circle text-xs' : 'fas fa-file-code text-xs';
+                    const collectBtnTitle = collectedInfo
+                        ? `已收集句子JSON（分组：${escapeHtml(collectedInfo.groupName || '已归档')}）· 点击重新收集`
+                        : '收集句子JSON';
                     return `
                         <div class="trans-sentence-item relative p-3 rounded-xl border border-slate-200/80 bg-white hover:border-slate-300 transition-all duration-150" 
                              id="trans-item-${pid}-${sid}" 
@@ -2413,6 +3816,17 @@ ${cleanSentence}`;
                                             title="标记为易错 (点击切换)">
                                         <i class="far fa-circle-exclamation text-xs"></i>
                                         <span class="text-xs font-medium">易错</span>
+                                    </button>
+                                    <span class="w-[1px] h-3 bg-slate-200 mx-0.5"></span>
+                                    <!-- 收集句子JSON 图标按钮 -->
+                                    <button type="button"
+                                            class="${collectBtnClass}"
+                                            data-pid="${pid}"
+                                            data-sid="${sid}"
+                                            data-text="${escapedThai}"
+                                            title="${collectBtnTitle}"
+                                            aria-label="收集句子JSON">
+                                        <i class="${collectBtnIcon}"></i>
                                     </button>
                                 </div>
                             </div>
@@ -3284,10 +4698,11 @@ ${cleanSentence}`;
             }
         }
 
-        window.loadArticle = async function(uuid, updateHistory = true, pushHistory = false) {
+        window.loadArticle = async function(uuid, updateHistory = true, pushHistory = false, preferredCourseId = null) {
             if (!uuid) return;
             try {
                 window.activeArticleUuid = uuid;
+                window.selectedArticleCourseId = preferredCourseId || null;
                 if (updateHistory) {
                     syncUrlArticleId(uuid, pushHistory);
                 }
@@ -3393,12 +4808,16 @@ ${cleanSentence}`;
                 }
                 
                 const coursesMap = {};
+                window.coursesNameMap = {};
                 courses.forEach(c => {
                     coursesMap[c.id] = {
                         id: c.id,
                         name: c.name,
                         lessons: {}
                     };
+                    if (c && c.id && c.name) {
+                        window.coursesNameMap[c.id] = c.name;
+                    }
                 });
                 
                 lessons.forEach(l => {
@@ -3441,7 +4860,8 @@ ${cleanSentence}`;
                             const readingsHtml = l.readings.map(art => `
                                 <button class="article-item w-full text-left p-2 rounded-lg border text-xs transition duration-150 flex flex-col gap-1 border-transparent text-gray-600 hover:bg-slate-50 hover:border-gray-250" 
                                     data-uuid="${art.uuid}" 
-                                    onclick="loadArticle('${art.uuid}', true, true)">
+                                    data-course-id="${escapeHtml(c.id)}"
+                                    onclick="loadArticle('${art.uuid}', true, true, '${escapeHtml(c.id)}')">
                                     <span class="font-bold text-gray-800 text-xs truncate w-full">${art.title}</span>
                                     <div class="flex justify-between text-[10px] text-gray-400">
                                         <span>难度: ${art.difficulty}</span>
@@ -3574,6 +4994,7 @@ ${cleanSentence}`;
         // ==========================================
         initDB().catch(err => console.error("Could not init IndexedDB", err));
         loadWordCollectSettingsFromDB().catch(err => console.error("Could not load wordCollect settings", err));
+        loadSentenceCollectSettingsFromDB().catch(err => console.error("Could not load sentenceCollect settings", err));
         loadExistingCoreWords().then(() => updateSidebarView()).catch(err => console.error("Could not load core words", err));
         
         // 如果 URL 参数中指定了文章 ID，立即直接开始加载该文章进行阅读
@@ -3643,6 +5064,16 @@ ${cleanSentence}`;
                     const sid = tagBtn.dataset.sid;
                     const tag = tagBtn.dataset.tag;
                     await handleTagButtonClick(window.activeArticleUuid, pid, sid, tag);
+                    return;
+                }
+                // 1.5 收集句子 JSON 图标按钮点击
+                const collectJsonBtn = e.target.closest('.collect-sentence-json-btn');
+                if (collectJsonBtn) {
+                    e.stopPropagation();
+                    const pid = collectJsonBtn.dataset.pid;
+                    const sid = collectJsonBtn.dataset.sid;
+                    const sentenceText = collectJsonBtn.dataset.text || '';
+                    await handleCollectSentenceJsonClick(pid, sid, sentenceText, collectJsonBtn);
                     return;
                 }
                 // 2. 播放发音

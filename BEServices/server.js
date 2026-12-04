@@ -5477,6 +5477,119 @@ app.post('/api/proxy/thai-word-collect', async (req, res) => {
   }
 });
 
+// Proxy fallback for Thai sentence collect service (handles CORS when browser cannot POST directly to localhost/LAN URL)
+app.post('/api/proxy/thai-sentence-collect', async (req, res) => {
+  try {
+    const rawUrl = req.body && req.body.url ? String(req.body.url).trim() : '';
+    const thaiSentence = req.body && req.body.thai_sentence !== undefined && req.body.thai_sentence !== null
+      ? String(req.body.thai_sentence).trim()
+      : '';
+
+    if (!rawUrl) {
+      return res.status(400).json({ success: false, error: 'Missing required field: url' });
+    }
+    if (!thaiSentence) {
+      return res.status(400).json({ success: false, error: 'Missing required field: thai_sentence' });
+    }
+
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(rawUrl);
+    } catch (e) {
+      return res.status(400).json({ success: false, error: 'Invalid target URL' });
+    }
+    if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
+      return res.status(400).json({ success: false, error: 'Only http/https target URLs are allowed' });
+    }
+
+    const remoteResponse = await fetch(parsedUrl.toString(), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ thai_sentence: thaiSentence })
+    });
+
+    const rawText = await remoteResponse.text().catch(() => '');
+    let remoteData = null;
+    try {
+      remoteData = rawText ? JSON.parse(rawText) : null;
+    } catch (parseErr) {
+      remoteData = null;
+    }
+
+    if (remoteData !== null) {
+      return res.status(remoteResponse.status).json(remoteData);
+    }
+    return res.status(remoteResponse.status).send(rawText);
+  } catch (err) {
+    console.error('Error proxying thai-sentence-collect request:', err);
+    return res.status(502).json({ success: false, error: err.message || 'Proxy request failed' });
+  }
+});
+
+// Proxy for external Thai sentence intensive study service (e.g. https://ray-sentence-intensive-study.ai.studio/api/v1)
+app.all(['/api/proxy/sentence-study', '/api/proxy/sentence-study/*'], async (req, res) => {
+  try {
+    const subPath = req.params[0] ? `/${req.params[0]}` : '';
+    const rawBase = (req.headers['x-target-base'] && String(req.headers['x-target-base']).trim())
+      || 'https://ray-sentence-intensive-study.ai.studio/api/v1';
+
+    let parsedBase;
+    try {
+      parsedBase = new URL(rawBase);
+    } catch (e) {
+      return res.status(400).json({ success: false, error: 'Invalid x-target-base URL' });
+    }
+    if (!['http:', 'https:'].includes(parsedBase.protocol)) {
+      return res.status(400).json({ success: false, error: 'Only http/https x-target-base URLs are allowed' });
+    }
+
+    const queryIndex = req.url.indexOf('?');
+    const queryString = queryIndex !== -1 ? req.url.slice(queryIndex) : '';
+    const targetUrl = `${rawBase.replace(/\/+$/, '')}${subPath}${queryString}`;
+
+    const proxyHeaders = {
+      'Accept': 'application/json'
+    };
+    if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
+      proxyHeaders['Content-Type'] = 'application/json';
+    }
+    if (req.headers['authorization']) {
+      proxyHeaders['Authorization'] = req.headers['authorization'];
+    }
+    if (req.headers['x-api-key']) {
+      proxyHeaders['X-API-Key'] = req.headers['x-api-key'];
+    }
+
+    const fetchOptions = {
+      method: req.method,
+      headers: proxyHeaders
+    };
+
+    if (['POST', 'PUT', 'PATCH'].includes(req.method) && req.body !== undefined) {
+      fetchOptions.body = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
+    }
+
+    const remoteResponse = await fetch(targetUrl, fetchOptions);
+    const rawText = await remoteResponse.text().catch(() => '');
+    let remoteData = null;
+    try {
+      remoteData = rawText ? JSON.parse(rawText) : null;
+    } catch (parseErr) {
+      remoteData = null;
+    }
+
+    if (remoteData !== null) {
+      return res.status(remoteResponse.status).json(remoteData);
+    }
+    return res.status(remoteResponse.status).send(rawText);
+  } catch (err) {
+    console.error('Error proxying sentence-study request:', err);
+    return res.status(502).json({ success: false, error: err.message || 'Proxy request failed' });
+  }
+});
+
 
 // ==========================================
 // THAI-CHINESE IDIOMS / PROVERBS CRUD API (tblIdioms)
