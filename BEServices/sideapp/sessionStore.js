@@ -25,13 +25,41 @@ export class SessionStore {
   constructor() {
     this.sessions = new Map(); // sessionId -> Session
     this.codeToSessionMap = new Map(); // pairingCode -> sessionId
+    this.expireListeners = new Set(); // Set<(sessionId: string) => void>
 
-    // Automatic cleanup of expired sessions every 5 minutes
+    // Automatic cleanup of expired sessions every 1 minute
     this.cleanupTimer = setInterval(() => {
       this.cleanExpiredSessions();
-    }, 5 * 60 * 1000);
+    }, 60 * 1000);
     if (this.cleanupTimer.unref) {
       this.cleanupTimer.unref();
+    }
+  }
+
+  /**
+   * Registers a callback invoked whenever a session expires.
+   * @param {(sessionId: string) => void} listener
+   * @returns {() => void} Unsubscribe function
+   */
+  onSessionExpired(listener) {
+    if (typeof listener === 'function') {
+      this.expireListeners.add(listener);
+      return () => this.expireListeners.delete(listener);
+    }
+    return () => {};
+  }
+
+  /**
+   * Notifies listeners that a session has expired.
+   * @param {string} sessionId
+   */
+  _notifyExpired(sessionId) {
+    for (const listener of this.expireListeners) {
+      try {
+        listener(sessionId);
+      } catch (e) {
+        console.warn('[SideApp SessionStore] Expire listener error:', e.message);
+      }
     }
   }
 
@@ -63,8 +91,12 @@ export class SessionStore {
       masterToken,
       deviceName: deviceName || 'Master',
       createdAt: now,
+      lastActivityAt: now,
+      ttlMs,
       expiresAt,
       state: 'active', // 'active' | 'closing' | 'closed'
+      activeControllerId: null,
+      activeApp: null,
       lastSnapshot: {
         view: 'viewSelection',
         state: {
@@ -95,6 +127,24 @@ export class SessionStore {
   }
 
   /**
+   * Expires and removes a session, notifying any registered listeners.
+   * @param {string} sessionId
+   * @param {object} [session]
+   */
+  _expireSession(sessionId, session = null) {
+    const target = session || this.sessions.get(sessionId);
+    if (!target) return;
+    target.state = 'closed';
+    if (target.pairingCode) {
+      this.codeToSessionMap.delete(target.pairingCode);
+    }
+    target.connectedClients.clear();
+    target.validTokens.clear();
+    this.sessions.delete(sessionId);
+    this._notifyExpired(sessionId);
+  }
+
+  /**
    * Retrieves a session by its sessionId.
    * @param {string} sessionId 
    * @returns {object|null}
@@ -103,10 +153,65 @@ export class SessionStore {
     if (!sessionId) return null;
     const session = this.sessions.get(sessionId);
     if (!session) return null;
-    if (Date.now() > session.expiresAt || session.state === 'closed') {
+    if (session.state === 'closed') {
+      return null;
+    }
+    if (Date.now() > session.expiresAt) {
+      this._expireSession(sessionId, session);
       return null;
     }
     return session;
+  }
+
+  /**
+   * Extends the sliding expiration timestamp of an active session.
+   * @param {string} sessionId
+   * @returns {boolean}
+   */
+  touchSession(sessionId) {
+    const session = this.getSession(sessionId);
+    if (!session) return false;
+    const now = Date.now();
+    session.lastActivityAt = now;
+    session.expiresAt = now + (session.ttlMs || 2 * 60 * 60 * 1000);
+    return true;
+  }
+
+  /**
+   * Sets or updates the active master controller (tab/app) for a session.
+   * @param {string} sessionId
+   * @param {string|null} controllerId
+   * @param {string|null} appName
+   * @returns {boolean}
+   */
+  setController(sessionId, controllerId, appName = null) {
+    const session = this.getSession(sessionId);
+    if (!session) return false;
+    if (controllerId) {
+      session.activeControllerId = controllerId;
+    }
+    if (appName) {
+      session.activeApp = appName;
+    }
+    this.touchSession(sessionId);
+    return true;
+  }
+
+  /**
+   * Releases controller ownership if the given controllerId is the current owner.
+   * @param {string} sessionId
+   * @param {string} controllerId
+   * @returns {boolean}
+   */
+  releaseController(sessionId, controllerId) {
+    const session = this.getSession(sessionId);
+    if (!session || !controllerId) return false;
+    if (session.activeControllerId === controllerId) {
+      session.activeControllerId = null;
+      session.activeApp = null;
+      return true;
+    }
+    return false;
   }
 
   /**
@@ -129,6 +234,7 @@ export class SessionStore {
     // Generate an individual token for this paired device
     const clientToken = `tok_${crypto.randomBytes(16).toString('hex')}`;
     session.validTokens.add(clientToken);
+    this.touchSession(sessionId);
 
     return {
       sessionId: session.sessionId,
@@ -155,11 +261,23 @@ export class SessionStore {
    * Used for fast re-sync when a new client connects or reconnects.
    * @param {string} sessionId 
    * @param {object} snapshot 
+   * @param {{ controllerId?: string|null, appName?: string|null }} [meta]
    */
-  updateSnapshot(sessionId, snapshot) {
+  updateSnapshot(sessionId, snapshot, meta = {}) {
     const session = this.getSession(sessionId);
     if (session) {
-      session.lastSnapshot = snapshot;
+      try {
+        session.lastSnapshot = snapshot ? JSON.parse(JSON.stringify(snapshot)) : snapshot;
+      } catch (e) {
+        session.lastSnapshot = snapshot;
+      }
+      if (meta && meta.controllerId) {
+        session.activeControllerId = meta.controllerId;
+      }
+      if (meta && meta.appName) {
+        session.activeApp = meta.appName;
+      }
+      this.touchSession(sessionId);
     }
   }
 
@@ -233,17 +351,18 @@ export class SessionStore {
   }
 
   /**
-   * Cleans up expired sessions.
+   * Cleans up expired sessions and notifies listeners so attached WebSockets are closed.
    */
   cleanExpiredSessions() {
     const now = Date.now();
+    const expired = [];
     for (const [sessionId, session] of this.sessions.entries()) {
       if (now > session.expiresAt || session.state === 'closed') {
-        if (session.pairingCode) {
-          this.codeToSessionMap.delete(session.pairingCode);
-        }
-        this.sessions.delete(sessionId);
+        expired.push([sessionId, session]);
       }
+    }
+    for (const [sessionId, session] of expired) {
+      this._expireSession(sessionId, session);
     }
   }
 
@@ -253,6 +372,7 @@ export class SessionStore {
     }
     this.sessions.clear();
     this.codeToSessionMap.clear();
+    this.expireListeners.clear();
   }
 }
 

@@ -1303,7 +1303,7 @@
 
     <!-- SideApp Second Screen Companion Modules -->
     <script src="./js/sideapp/qrcode.min.js"></script>
-    <script src="./js/sideapp/bridge.js"></script>
+    <script src="./js/sideapp/bridge.js?v=20261205-session-fix"></script>
     <script src="./js/sideapp/pairingPanel.js"></script>
 
     <!-- Application Script -->
@@ -1412,6 +1412,7 @@
                     const missedStats = typeof getDailyMissedStats === 'function' ? getDailyMissedStats() : null;
                     const pendingMissed = missedStats ? missedStats.totalPending : 0;
                     window.sideAppBridge.pushState('viewSelection', {
+                        appType: 'dictation',
                         dueCount: due,
                         totalWords: total,
                         masteredCount: mastered,
@@ -1432,6 +1433,7 @@
                     const missCount = currentWord.missCount || 1;
 
                     const state = {
+                        appType: 'dictation',
                         phase: isRevealed ? 'revealed' : 'writing',
                         mode: currentSessionMode,
                         isReinforce: isReinforce,
@@ -1475,6 +1477,7 @@
                     }));
 
                     window.sideAppBridge.pushState('viewReinforceTransition', {
+                        appType: 'dictation',
                         title: `第 ${round} 轮强化结束`,
                         roundNum: round,
                         nextRoundNum: round + 1,
@@ -1519,6 +1522,7 @@
                     }
 
                     window.sideAppBridge.pushState('viewSummary', {
+                        appType: 'dictation',
                         mode: currentSessionMode,
                         isReinforce: isReinforce,
                         reinforceTitle: reinforceState?.sessionTitle || '错词循环强化',
@@ -3073,9 +3077,10 @@
 
             // SideApp: Sync active view only when a NEW companion device connects (not on every polling tick)
             if (window.sideAppBridge) {
+                window.sideAppBridge.setAppTitle('ThaiNotes 伴侣屏 · 智能听写');
                 let lastClientCount = 0;
                 window.sideAppBridge.onStatusChange((status) => {
-                    if (status.enabled && status.clientCount > lastClientCount) {
+                    if (status.enabled && status.clientCount > lastClientCount && !document.hidden) {
                         syncSideAppState(null, true);
                     }
                     lastClientCount = status.clientCount || 0;
@@ -3248,7 +3253,10 @@
                 document.getElementById('statTotalWords').innerText = appStats.totalWords;
                 document.getElementById('statMasteredCount').innerText = appStats.masteredCount;
                 document.getElementById('badgeDueCount').innerText = `${appStats.dueCount} 词`;
-                syncSideAppState('viewSelection');
+                const viewSelectionEl = document.getElementById('viewSelection');
+                if (viewSelectionEl && !viewSelectionEl.classList.contains('hidden')) {
+                    syncSideAppState('viewSelection');
+                }
             } catch (err) {
                 console.error('Failed to load stats:', err);
             }

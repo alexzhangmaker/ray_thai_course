@@ -216,17 +216,29 @@
     applyPatch(payload) {
       if (!payload || !Array.isArray(payload.ops)) return;
 
+      // View drift protection: if patch targets a different view than currently mounted,
+      // discard the patch and request a full authoritative snapshot from the backend.
+      if (payload.view && this.currentView && payload.view !== this.currentView) {
+        console.warn(`[SideApp Renderer] Patch view mismatch (expected ${payload.view}, current ${this.currentView}); requesting full sync.`);
+        if (window.sideAppWsClient && typeof window.sideAppWsClient.requestSync === 'function') {
+          window.sideAppWsClient.requestSync();
+        }
+        return;
+      }
+
       for (const op of payload.ops) {
         setByPath(this.localState, op.path, op.value);
       }
 
       // If view is not yet rendered in DOM or still shows initial skeleton, force full mount
       if (!this.currentView || !this.containerEl || this.containerEl.querySelector('h3')?.innerText?.includes('正在同步')) {
-        let inferredView = this.currentView;
+        let inferredView = payload.view || this.currentView;
         if (!inferredView) {
           if (this.localState?.appType === 'recall_core_words') inferredView = 'viewRecallCoreWordsSession';
           else if (this.localState?.appType === 'core_words') inferredView = 'viewCoreWordsSession';
           else if (this.localState?.appType === 'sentence_translate') inferredView = 'viewSentenceTranslateSession';
+          else if (this.localState?.appType === 'translate') inferredView = 'viewTranslateSession';
+          else if (this.localState?.appType === 'course_review') inferredView = 'viewCourseReviewPdf';
           else inferredView = 'viewSelection';
         }
         this.renderFull({ view: inferredView, state: this.localState });
@@ -758,51 +770,60 @@
     updateDOMFromState() {
       const s = this.localState || {};
 
-      // If phase changed between writing and revealed
-      const writingBox = document.getElementById('sidePhaseWriting');
-      const revealedBox = document.getElementById('sidePhaseRevealed');
-      const stepLabel = document.getElementById('sideCardStepLabel');
+      // Dictation session incremental updates (strictly scoped to Dictation viewSession)
+      const isDictationSession = this.currentView === 'viewSession' && (!s.appType || s.appType === 'dictation');
+      if (isDictationSession) {
+        const writingBox = document.getElementById('sidePhaseWriting');
+        const revealedBox = document.getElementById('sidePhaseRevealed');
+        const stepLabel = document.getElementById('sideCardStepLabel');
 
-      if (writingBox && revealedBox && s.phase) {
-        if (s.phase === 'writing') {
-          writingBox.classList.remove('hidden');
-          revealedBox.classList.add('hidden');
-          if (stepLabel) stepLabel.innerText = '步骤 1/2: 听音并在纸上书写';
-        } else if (s.phase === 'revealed') {
-          writingBox.classList.add('hidden');
-          revealedBox.classList.remove('hidden');
-          if (stepLabel) stepLabel.innerText = '步骤 2/2: 翻开答案核对精读';
+        // If DOM doesn't contain dictation session containers (e.g. drifted DOM), remount cleanly
+        if (!writingBox || !revealedBox) {
+          this.renderSessionView();
+          return;
         }
-      }
 
-      // Update text fields
-      const pText = document.getElementById('sideSessionProgressText');
-      if (pText && s.progressText) pText.innerText = s.progressText;
+        if (s.phase) {
+          if (s.phase === 'writing') {
+            writingBox.classList.remove('hidden');
+            revealedBox.classList.add('hidden');
+            if (stepLabel) stepLabel.innerText = '步骤 1/2: 听音并在纸上书写';
+          } else if (s.phase === 'revealed') {
+            writingBox.classList.add('hidden');
+            revealedBox.classList.remove('hidden');
+            if (stepLabel) stepLabel.innerText = '步骤 2/2: 翻开答案核对精读';
+          }
+        }
 
-      const pBar = document.getElementById('sideSessionProgressBar');
-      if (pBar && s.progressPercent !== undefined) pBar.style.width = `${s.progressPercent}%`;
+        // Update text fields
+        const pText = document.getElementById('sideSessionProgressText');
+        if (pText && s.progressText) pText.innerText = s.progressText;
 
-      const accText = document.getElementById('sideSessionAccuracyText');
-      if (accText && s.accuracyText) accText.innerText = s.accuracyText;
+        const pBar = document.getElementById('sideSessionProgressBar');
+        if (pBar && s.progressPercent !== undefined) pBar.style.width = `${s.progressPercent}%`;
 
-      const thaiText = document.getElementById('sideRevealedThai');
-      if (thaiText && s.thaiWord) thaiText.innerText = s.thaiWord;
+        const accText = document.getElementById('sideSessionAccuracyText');
+        if (accText && s.accuracyText) accText.innerText = s.accuracyText;
 
-      const phonText = document.getElementById('sideRevealedPhonetic');
-      if (phonText && s.phonetic) phonText.innerText = s.phonetic;
+        const thaiText = document.getElementById('sideRevealedThai');
+        if (thaiText && s.thaiWord) thaiText.innerText = s.thaiWord;
 
-      const meanText = document.getElementById('sideRevealedMeaning');
-      if (meanText && s.meaning) meanText.innerText = s.meaning;
+        const phonText = document.getElementById('sideRevealedPhonetic');
+        if (phonText && s.phonetic) phonText.innerText = s.phonetic;
 
-      const exBox = document.getElementById('sideRevealedExamples');
-      if (exBox && s.examples) exBox.innerHTML = this.renderExamplesHtml(s.examples);
+        const meanText = document.getElementById('sideRevealedMeaning');
+        if (meanText && s.meaning) meanText.innerText = s.meaning;
 
-      const histEl = document.getElementById('sideCardHistory');
-      if (histEl && s.history) {
-        if (s.mode === 'reinforce_missed') {
-          histEl.innerHTML = `<span class="text-rose-400 font-semibold"><i class="ph-bold ph-lightning"></i> 失误:${s.history.missCount || 1}次</span><span>·</span><span>复习:${s.history.repetition != null ? s.history.repetition : 0}次</span><span>·</span><span>间隔:${s.history.interval != null ? s.history.interval : 1}天</span>`;
-        } else {
-          histEl.innerText = `复习:${s.history.repetition != null ? s.history.repetition : 0}次 · 间隔:${s.history.interval != null ? s.history.interval : 1}天`;
+        const exBox = document.getElementById('sideRevealedExamples');
+        if (exBox && s.examples) exBox.innerHTML = this.renderExamplesHtml(s.examples);
+
+        const histEl = document.getElementById('sideCardHistory');
+        if (histEl && s.history) {
+          if (s.mode === 'reinforce_missed') {
+            histEl.innerHTML = `<span class="text-rose-400 font-semibold"><i class="ph-bold ph-lightning"></i> 失误:${s.history.missCount || 1}次</span><span>·</span><span>复习:${s.history.repetition != null ? s.history.repetition : 0}次</span><span>·</span><span>间隔:${s.history.interval != null ? s.history.interval : 1}天</span>`;
+          } else {
+            histEl.innerText = `复习:${s.history.repetition != null ? s.history.repetition : 0}次 · 间隔:${s.history.interval != null ? s.history.interval : 1}天`;
+          }
         }
       }
 

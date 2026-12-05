@@ -171,12 +171,43 @@
       }
     }
 
+    requestSync() {
+      if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+        try {
+          this.ws.send(JSON.stringify({ type: 'request.sync' }));
+        } catch (e) {}
+      }
+    }
+
+    showToast(message, type = 'info') {
+      const toast = document.getElementById('sideAppToast');
+      const toastText = document.getElementById('sideAppToastText');
+      if (toast && toastText) {
+        toastText.textContent = message;
+        toast.classList.remove('opacity-0', 'translate-y-2', 'pointer-events-none');
+        toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(this._toastTimer);
+        this._toastTimer = setTimeout(() => {
+          toast.classList.remove('opacity-100', 'translate-y-0');
+          toast.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
+        }, 2800);
+      }
+    }
+
     handleSessionError(payload) {
       if (payload && payload.code === 'MASTER_CLOSED') {
         this.isManualClosed = true;
         this.stopHeartbeat();
+        sessionStorage.removeItem('sideapp_last_code');
         this.showMasterClosedNotice();
         this.notifyStatus('master_closed');
+      } else if (payload && payload.code === 'SESSION_EXPIRED') {
+        this.isManualClosed = true;
+        this.stopHeartbeat();
+        sessionStorage.removeItem('sideapp_last_code');
+        this.updateHeaderPill(false);
+        this.showPairingError(payload.message || '伴侣屏会话已过期，请在主机重新获取配对码');
+        this.notifyStatus('session_expired');
       } else {
         this.showToast(payload?.message || '会话错误', 'warning');
       }

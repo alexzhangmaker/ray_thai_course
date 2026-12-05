@@ -50,14 +50,14 @@ export function getLocalIpAddress() {
  * @param {number} port 
  * @returns {express.Router}
  */
-export function createSideAppRouter(port = 3002) {
+export function createSideAppRouter(port = 3002, { store = sessionStore, hub = wsHub } = {}) {
   const router = express.Router();
 
   // 1. POST /sideapp/session - Create new session (called by Master App)
   router.post('/sideapp/session', (req, res) => {
     try {
       const { deviceName } = req.body || {};
-      const session = sessionStore.createSession({
+      const session = store.createSession({
         deviceName: deviceName || 'iMac'
       });
 
@@ -85,7 +85,7 @@ export function createSideAppRouter(port = 3002) {
   router.get('/sideapp/pair/:code', (req, res) => {
     try {
       const code = req.params.code;
-      const pairResult = sessionStore.pairCode(code);
+      const pairResult = store.pairCode(code);
       if (!pairResult) {
         return res.status(404).json({
           error: '配对码无效或已过期，请在主操作台重新获取'
@@ -106,15 +106,37 @@ export function createSideAppRouter(port = 3002) {
   // 3. POST /sideapp/broadcast - Broadcast instruction to all connected Side Apps
   router.post('/sideapp/broadcast', (req, res) => {
     try {
-      const { sessionId, message } = req.body || {};
+      const { sessionId, message, controllerId, appName, expectedView } = req.body || {};
       if (!sessionId || !message) {
         return res.status(400).json({ error: 'Missing sessionId or message' });
       }
 
-      const clientCount = wsHub.broadcast(sessionId, message);
+      const result = hub.broadcastWithResult(sessionId, message, {
+        controllerId: controllerId || null,
+        appName: appName || null,
+        expectedView: expectedView || null
+      });
+
+      if (!result.ok) {
+        return res.status(result.status || 400).json({
+          success: false,
+          code: result.code,
+          reason: result.reason,
+          error: result.error,
+          needFullSync: Boolean(result.needFullSync),
+          activeControllerId: result.activeControllerId || null,
+          activeApp: result.activeApp || null,
+          currentView: result.currentView || null,
+          clientCount: 0
+        });
+      }
+
       res.json({
         success: true,
-        clientCount
+        clientCount: result.clientCount,
+        activeControllerId: result.activeControllerId || null,
+        activeApp: result.activeApp || null,
+        currentView: result.currentView || null
       });
     } catch (err) {
       console.error('[SideApp] Broadcast failed:', err);
@@ -126,17 +148,22 @@ export function createSideAppRouter(port = 3002) {
   router.get('/sideapp/session/:sessionId/status', (req, res) => {
     try {
       const { sessionId } = req.params;
-      const session = sessionStore.getSession(sessionId);
+      const session = store.getSession(sessionId);
       if (!session) {
         return res.status(404).json({ active: false, error: 'Session not found or expired' });
       }
 
-      const clients = sessionStore.getClientList(sessionId);
+      store.touchSession(sessionId);
+      const clients = store.getClientList(sessionId);
       res.json({
         active: true,
         sessionId: session.sessionId,
         pairingCode: session.pairingCode,
         deviceName: session.deviceName,
+        expiresAt: session.expiresAt,
+        activeControllerId: session.activeControllerId || null,
+        activeApp: session.activeApp || null,
+        currentView: session.lastSnapshot?.view || null,
         clientCount: clients.length,
         clients: clients.map(c => ({
           clientId: c.clientId,
@@ -149,12 +176,24 @@ export function createSideAppRouter(port = 3002) {
     }
   });
 
+  // 4.5 POST /sideapp/session/:sessionId/release - Release controller ownership on tab close
+  router.post('/sideapp/session/:sessionId/release', (req, res) => {
+    try {
+      const { sessionId } = req.params;
+      const { controllerId } = req.body || {};
+      const released = store.releaseController(sessionId, controllerId);
+      res.json({ success: true, released });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
   // 5. POST /sideapp/session/:sessionId/close - Close session
   router.post('/sideapp/session/:sessionId/close', (req, res) => {
     try {
       const { sessionId } = req.params;
-      wsHub.closeSession(sessionId);
-      sessionStore.closeSession(sessionId);
+      hub.closeSession(sessionId);
+      store.closeSession(sessionId);
       res.json({ success: true });
     } catch (err) {
       res.status(500).json({ error: err.message });

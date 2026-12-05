@@ -511,3 +511,242 @@ test('SideApp Integration: HTTP APIs, WS Connect, Broadcast, Reconnect and Maste
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+// ============================================================================
+// 4. Session Management: Sliding TTL, Expiry WS Eviction, Controller/View Drift
+// ============================================================================
+test('SessionStore: sliding TTL touchSession and expire listener notification', async () => {
+  const store = new SessionStore();
+  const expiredIds = [];
+  store.onSessionExpired((id) => expiredIds.push(id));
+
+  const created = store.createSession({ deviceName: 'TTL Test', ttlMs: 120 });
+  const initialExpiry = created.expiresAt;
+
+  await new Promise(r => setTimeout(r, 50));
+  assert.equal(store.touchSession(created.sessionId), true);
+  const refreshed = store.getSession(created.sessionId);
+  assert.ok(refreshed);
+  assert.ok(refreshed.expiresAt > initialExpiry, 'touchSession should extend expiresAt');
+
+  // Wait past refreshed TTL
+  await new Promise(r => setTimeout(r, 150));
+  store.cleanExpiredSessions();
+
+  assert.equal(store.getSession(created.sessionId), null);
+  assert.ok(expiredIds.includes(created.sessionId), 'expire listener should be invoked');
+  store.destroy();
+});
+
+test('SideApp Router & WsHub: multi-app controller/view drift returns 409 and protects snapshot; expired session closes WS & returns 404', async () => {
+  const TEST_PORT = 3993;
+  const app = express();
+  app.use(express.json());
+
+  const testStore = new SessionStore();
+  const testHub = new WsHub(testStore);
+  const router = createSideAppRouter(TEST_PORT, { store: testStore, hub: testHub });
+  app.use(router);
+
+  const server = http.createServer(app);
+  server.on('upgrade', (req, socket, head) => {
+    testHub.handleUpgrade(req, socket, head);
+  });
+
+  await new Promise((resolve) => server.listen(TEST_PORT, resolve));
+
+  try {
+    // 1. Create session & connect companion WebSocket
+    const sessRes = await fetch(`http://127.0.0.1:${TEST_PORT}/sideapp/session`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ deviceName: 'iMac MultiApp' })
+    }).then(r => r.json());
+
+    const pairRes = await fetch(`http://127.0.0.1:${TEST_PORT}/sideapp/pair/${sessRes.pairingCode}`).then(r => r.json());
+    const ws = new WebSocket(`ws://127.0.0.1:${TEST_PORT}/sideapp/ws?session=${pairRes.sessionId}&token=${pairRes.token}`);
+
+    const received = [];
+    ws.on('message', (data) => received.push(JSON.parse(data.toString())));
+    await new Promise((resolve, reject) => {
+      ws.on('open', resolve);
+      ws.on('error', reject);
+    });
+    await new Promise(r => setTimeout(r, 60));
+
+    // 2. App A (appDictation) pushes render.full and becomes active controller
+    const resDictFull = await fetch(`http://127.0.0.1:${TEST_PORT}/sideapp/broadcast`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sessionId: sessRes.sessionId,
+        controllerId: 'ctrl_dictation',
+        appName: 'appDictation',
+        expectedView: 'viewSession',
+        message: {
+          type: 'render.full',
+          payload: {
+            view: 'viewSession',
+            state: { appType: 'dictation', phase: 'writing', progressText: '1 / 10' }
+          }
+        }
+      })
+    });
+    assert.equal(resDictFull.status, 200);
+    const dictFullBody = await resDictFull.json();
+    assert.equal(dictFullBody.activeControllerId, 'ctrl_dictation');
+    assert.equal(dictFullBody.currentView, 'viewSession');
+
+    // 3. App B (appCoreWords) takes over via render.full
+    const resCoreFull = await fetch(`http://127.0.0.1:${TEST_PORT}/sideapp/broadcast`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sessionId: sessRes.sessionId,
+        controllerId: 'ctrl_corewords',
+        appName: 'appCoreWords',
+        expectedView: 'viewCoreWordsSession',
+        message: {
+          type: 'render.full',
+          payload: {
+            view: 'viewCoreWordsSession',
+            state: { appType: 'core_words', detailRevealed: false, word: { word: 'สวัสดี' } }
+          }
+        }
+      })
+    });
+    assert.equal(resCoreFull.status, 200);
+
+    const statusData = await fetch(`http://127.0.0.1:${TEST_PORT}/sideapp/session/${sessRes.sessionId}/status`).then(r => r.json());
+    assert.equal(statusData.activeControllerId, 'ctrl_corewords');
+    assert.equal(statusData.currentView, 'viewCoreWordsSession');
+
+    const msgCountBeforeStalePatch = received.length;
+
+    // 4. App A sends a stale render.patch -> MUST be rejected with 409 CONTROLLER_MISMATCH
+    const resStalePatch = await fetch(`http://127.0.0.1:${TEST_PORT}/sideapp/broadcast`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sessionId: sessRes.sessionId,
+        controllerId: 'ctrl_dictation',
+        appName: 'appDictation',
+        expectedView: 'viewSession',
+        message: {
+          type: 'render.patch',
+          payload: {
+            view: 'viewSession',
+            ops: [{ path: 'phase', value: 'revealed' }, { path: 'thaiWord', value: 'ขอบคุณ' }]
+          }
+        }
+      })
+    });
+    assert.equal(resStalePatch.status, 409);
+    const staleBody = await resStalePatch.json();
+    assert.equal(staleBody.code, ERROR_CODES.CONTROLLER_MISMATCH);
+    assert.equal(staleBody.needFullSync, true);
+
+    // Verify backend snapshot was NOT polluted by dictation fields and WS received nothing
+    const snapAfterStale = testStore.getSnapshot(sessRes.sessionId);
+    assert.equal(snapAfterStale.view, 'viewCoreWordsSession');
+    assert.equal(snapAfterStale.state.appType, 'core_words');
+    assert.equal(snapAfterStale.state.thaiWord, undefined);
+    await new Promise(r => setTimeout(r, 50));
+    assert.equal(received.length, msgCountBeforeStalePatch);
+
+    // 5. App A sends render.effect while App B owns control -> rejected with 409
+    const resStaleEffect = await fetch(`http://127.0.0.1:${TEST_PORT}/sideapp/broadcast`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sessionId: sessRes.sessionId,
+        controllerId: 'ctrl_dictation',
+        message: {
+          type: 'render.effect',
+          payload: { name: 'audio-playing' }
+        }
+      })
+    });
+    assert.equal(resStaleEffect.status, 409);
+
+    // 6. Same controller (App B) sends render.patch with mismatched expectedView -> rejected with 409 VIEW_MISMATCH
+    const resViewMismatch = await fetch(`http://127.0.0.1:${TEST_PORT}/sideapp/broadcast`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sessionId: sessRes.sessionId,
+        controllerId: 'ctrl_corewords',
+        expectedView: 'viewCoreWordsSelection',
+        message: {
+          type: 'render.patch',
+          payload: { view: 'viewCoreWordsSelection', ops: [{ path: 'dueCount', value: 5 }] }
+        }
+      })
+    });
+    assert.equal(resViewMismatch.status, 409);
+    const viewMismatchBody = await resViewMismatch.json();
+    assert.equal(viewMismatchBody.code, ERROR_CODES.VIEW_MISMATCH);
+
+    // 7. App A upgrades to render.full -> succeeds and cleanly switches companion screen back to dictation
+    const resDictRecover = await fetch(`http://127.0.0.1:${TEST_PORT}/sideapp/broadcast`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sessionId: sessRes.sessionId,
+        controllerId: 'ctrl_dictation',
+        appName: 'appDictation',
+        expectedView: 'viewSession',
+        message: {
+          type: 'render.full',
+          payload: {
+            view: 'viewSession',
+            state: { appType: 'dictation', phase: 'revealed', thaiWord: 'ขอบคุณ' }
+          }
+        }
+      })
+    });
+    assert.equal(resDictRecover.status, 200);
+    await new Promise(r => setTimeout(r, 60));
+    const latestMsg = received[received.length - 1];
+    assert.equal(latestMsg.type, 'render.full');
+    assert.equal(latestMsg.payload.view, 'viewSession');
+    assert.equal(latestMsg.payload.state.thaiWord, 'ขอบคุณ');
+
+    // 8. Controller release endpoint
+    const relRes = await fetch(`http://127.0.0.1:${TEST_PORT}/sideapp/session/${sessRes.sessionId}/release`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ controllerId: 'ctrl_dictation' })
+    }).then(r => r.json());
+    assert.equal(relRes.released, true);
+    const statusAfterRelease = await fetch(`http://127.0.0.1:${TEST_PORT}/sideapp/session/${sessRes.sessionId}/status`).then(r => r.json());
+    assert.equal(statusAfterRelease.activeControllerId, null);
+
+    // 9. Force session expiry -> WS receives SESSION_EXPIRED & closes; subsequent broadcast returns 404
+    const liveSession = testStore.getSession(sessRes.sessionId);
+    liveSession.expiresAt = Date.now() - 1000;
+    const wsClosedPromise = new Promise(resolve => ws.once('close', resolve));
+    testStore.cleanExpiredSessions();
+    await wsClosedPromise;
+
+    const expiredErr = received.find(m => m.type === 'session.error' && m.payload?.code === ERROR_CODES.SESSION_EXPIRED);
+    assert.ok(expiredErr, 'WebSocket should receive SESSION_EXPIRED before closing');
+
+    const resAfterExpiry = await fetch(`http://127.0.0.1:${TEST_PORT}/sideapp/broadcast`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sessionId: sessRes.sessionId,
+        controllerId: 'ctrl_dictation',
+        message: { type: 'render.full', payload: { view: 'viewSession', state: {} } }
+      })
+    });
+    assert.equal(resAfterExpiry.status, 404);
+    const expiredBroadcastBody = await resAfterExpiry.json();
+    assert.equal(expiredBroadcastBody.code, ERROR_CODES.SESSION_EXPIRED);
+  } finally {
+    testHub.destroy();
+    testStore.destroy();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
