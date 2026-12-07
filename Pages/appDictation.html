@@ -121,6 +121,162 @@
             background: rgba(139, 92, 246, 0.3);
             border-radius: 4px;
         }
+
+        @keyframes missedDateJumpPulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.75);
+                border-color: rgba(251, 113, 133, 0.85);
+            }
+            65% {
+                box-shadow: 0 0 0 8px rgba(244, 63, 94, 0);
+                border-color: rgba(251, 113, 133, 0.65);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(244, 63, 94, 0);
+            }
+        }
+        .missed-date-jump-highlight {
+            animation: missedDateJumpPulse 1.15s ease-out;
+        }
+
+        /* High-performance styles for Daily Missed Words Modal (no nested backdrop-filter) */
+        .missed-modal-panel {
+            background: rgba(18, 15, 36, 0.97);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        #dailyMissedListContainer,
+        #dailyMissedDateNavList {
+            overscroll-behavior: contain;
+        }
+        .missed-date-card {
+            background: rgba(30, 26, 58, 0.56);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            contain: layout style paint;
+            content-visibility: auto;
+            contain-intrinsic-size: auto 240px;
+        }
+        .missed-date-card.is-collapsed {
+            contain-intrinsic-size: auto 84px;
+        }
+        .missed-date-card:hover {
+            border-color: rgba(255, 255, 255, 0.18);
+        }
+        .missed-date-nav-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border-color: rgba(255, 255, 255, 0.06);
+            color: #cbd5e1;
+        }
+        .missed-date-nav-btn:hover {
+            background: rgba(255, 255, 255, 0.09);
+            color: #ffffff;
+        }
+        .missed-date-nav-btn.is-active {
+            background: rgba(244, 63, 94, 0.2);
+            border-color: rgba(244, 63, 94, 0.52);
+            color: #ffffff;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+        }
+        .missed-word-table {
+            width: 100%;
+            text-align: left;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+        .missed-word-table thead tr {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            font-size: 11px;
+            color: #94a3b8;
+            background: rgba(255, 255, 255, 0.015);
+        }
+        .missed-word-table th {
+            padding: 8px 12px;
+            font-weight: 600;
+        }
+        .missed-word-table th:first-child {
+            padding-left: 12px;
+            padding-right: 8px;
+            width: 32px;
+        }
+        .missed-word-table th:last-child {
+            padding-right: 12px;
+            padding-left: 8px;
+            text-align: right;
+        }
+        .missed-word-row {
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .missed-word-row:hover {
+            background: rgba(255, 255, 255, 0.04);
+        }
+        .missed-word-row td {
+            padding: 10px 12px;
+            vertical-align: middle;
+        }
+        .missed-word-row td:first-child {
+            padding-left: 12px;
+            padding-right: 8px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            color: #64748b;
+        }
+        .missed-word-row td:last-child {
+            padding-right: 12px;
+            padding-left: 8px;
+            text-align: right;
+        }
+        .missed-play-btn {
+            height: 24px;
+            width: 24px;
+            border-radius: 8px;
+            background: rgba(124, 58, 237, 0.3);
+            color: #c4b5fd;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .missed-play-btn:hover {
+            background: #7c3aed;
+            color: #ffffff;
+        }
+        .missed-drill-btn {
+            padding: 4px 10px;
+            border-radius: 8px;
+            background: rgba(244, 63, 94, 0.12);
+            border: 1px solid rgba(244, 63, 94, 0.24);
+            color: #fda4af;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+        }
+        .missed-drill-btn:hover {
+            background: rgba(244, 63, 94, 0.24);
+            color: #fecdd3;
+        }
+        .missed-chip-mastered,
+        .missed-chip-pending {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 10px;
+            border-radius: 9999px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .missed-chip-mastered {
+            background: rgba(16, 185, 129, 0.2);
+            color: #6ee7b7;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+        .missed-chip-pending {
+            background: rgba(244, 63, 94, 0.2);
+            color: #fda4af;
+            border: 1px solid rgba(244, 63, 94, 0.3);
+        }
     </style>
     <!-- Timer Styles -->
     <link rel="stylesheet" href="./js/timer/timer.css">
@@ -141,9 +297,9 @@
     <!-- Top Navigation Bar -->
     <header class="glass-panel sticky top-0 z-30 border-b border-white/10 px-4 sm:px-6 py-3.5 flex items-center justify-between">
         <div class="flex items-center gap-3">
-            <a href="./appPortal.html" class="h-9 w-9 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-slate-300 hover:text-white transition">
+            <button type="button" id="btnHeaderBackHome" onclick="handleHeaderBackToHome()" title="返回听写助手初始主界面" aria-label="返回听写助手初始主界面" class="h-9 w-9 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-slate-300 hover:text-white transition cursor-pointer">
                 <i class="ph-bold ph-arrow-left text-lg"></i>
-            </a>
+            </button>
             <div class="flex items-center gap-2.5">
                 <div class="h-9 w-9 rounded-xl bg-gradient-to-tr from-violet-600 to-fuchsia-600 flex items-center justify-center shadow-lg shadow-violet-500/25">
                     <i class="ph-fill ph-headphones text-white text-lg"></i>
@@ -1142,8 +1298,8 @@
     <!-- ================================================================= -->
     <!-- MODAL: DAILY MISSED WORDS & REINFORCEMENT CENTER (每日错词本与强化复习) -->
     <!-- ================================================================= -->
-    <div id="modalDailyMissed" onclick="if (event.target === this) closeDailyMissedModal()" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 md:p-6 hidden">
-        <div class="glass-panel rounded-3xl w-full max-w-5xl max-h-[92vh] flex flex-col border border-white/10 shadow-2xl overflow-hidden animate-scaleUp">
+    <div id="modalDailyMissed" onclick="if (event.target === this) closeDailyMissedModal()" class="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-2 sm:p-4 md:p-6 hidden">
+        <div class="missed-modal-panel rounded-3xl w-full max-w-6xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-scaleUp">
             
             <!-- Modal Header -->
             <div class="px-5 py-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 bg-white/[0.02]">
@@ -1220,21 +1376,45 @@
                 </div>
             </div>
 
-            <!-- Daily Dates Sets Container (Scrollable) -->
-            <div class="flex-1 overflow-auto custom-scrollbar p-4 space-y-3 relative min-h-[300px]" id="dailyMissedListContainer">
-                <!-- Dynamically populated date set cards -->
-            </div>
+            <!-- Modal Body: Left/Top Date Quick-Jump + Right Scrollable Date Cards -->
+            <div class="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
+                <!-- Date Quick-Jump Navigation Sidebar (Top strip on mobile, Left sidebar on desktop) -->
+                <aside id="dailyMissedDateNavPanel" aria-label="错词日期快速跳转" class="hidden shrink-0 border-b md:border-b-0 md:border-r border-white/10 bg-slate-900/35 flex flex-col md:w-56 lg:w-60 min-h-0">
+                    <div class="px-3 py-2 border-b border-white/10 flex items-center justify-between gap-2 shrink-0 bg-white/[0.02]">
+                        <div class="flex items-center gap-1.5 text-xs font-semibold text-slate-200 min-w-0">
+                            <i class="ph-bold ph-calendar-dots text-rose-400 shrink-0"></i>
+                            <span class="truncate">日期快速跳转</span>
+                            <span id="missedDateNavCount" class="px-1.5 py-0.5 rounded-md bg-white/10 text-[10px] font-mono text-slate-300 shrink-0">0</span>
+                        </div>
+                        <button type="button" id="btnToggleAllMissedDates" onclick="toggleAllMissedDatesCollapse()" title="全部收起或展开日期清单" class="px-2 py-0.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-slate-300 hover:text-white flex items-center gap-1 transition shrink-0 cursor-pointer">
+                            <i id="iconToggleAllMissedDates" class="ph-bold ph-arrows-in-line-vertical text-xs"></i>
+                            <span id="textToggleAllMissedDates">全收起</span>
+                        </button>
+                    </div>
+                    <div id="dailyMissedDateNavList" class="relative flex md:flex-col gap-1.5 md:gap-1 p-2 overflow-x-auto md:overflow-x-hidden md:overflow-y-auto custom-scrollbar flex-1 min-h-0">
+                        <!-- Dynamically populated date quick-jump buttons -->
+                    </div>
+                </aside>
 
-            <!-- Empty State -->
-            <div id="dailyMissedEmptyState" class="hidden py-16 text-center space-y-3 px-4">
-                <div class="h-16 w-16 mx-auto rounded-3xl bg-white/5 border border-white/10 flex items-center justify-center text-3xl text-emerald-400">
-                    <i class="ph-bold ph-check-circle"></i>
-                </div>
-                <div class="space-y-1">
-                    <h4 class="text-sm font-bold text-white">暂无待强化的错词记录！</h4>
-                    <p class="text-xs text-slate-400 max-w-sm mx-auto leading-relaxed">
-                        太棒了！当前没有任何生词遗留错词。在日常听写练习中评分被定为 0 分（忘记）的单词将自动归类到每日错词集，供在此处循环强化。
-                    </p>
+                <!-- Right Content Area: Daily Dates Sets Container + Empty State -->
+                <div class="flex-1 min-w-0 min-h-0 flex flex-col relative">
+                    <!-- Daily Dates Sets Container (Scrollable) -->
+                    <div class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-3 relative min-h-[300px]" id="dailyMissedListContainer">
+                        <!-- Dynamically populated date set cards -->
+                    </div>
+
+                    <!-- Empty State -->
+                    <div id="dailyMissedEmptyState" class="hidden flex-1 flex flex-col items-center justify-center py-16 text-center space-y-3 px-4">
+                        <div class="h-16 w-16 mx-auto rounded-3xl bg-white/5 border border-white/10 flex items-center justify-center text-3xl text-emerald-400">
+                            <i class="ph-bold ph-check-circle"></i>
+                        </div>
+                        <div class="space-y-1">
+                            <h4 class="text-sm font-bold text-white">暂无待强化的错词记录！</h4>
+                            <p class="text-xs text-slate-400 max-w-sm mx-auto leading-relaxed">
+                                太棒了！当前没有任何生词遗留错词。在日常听写练习中评分被定为 0 分（忘记）的单词将自动归类到每日错词集，供在此处循环强化。
+                            </p>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -2201,6 +2381,19 @@
         let currentMissedFilter = 'all';
         let currentMissedSearch = '';
         let collapsedMissedDates = new Set();
+        let lastRenderedMissedDateKeys = [];
+        let lastRenderedMissedWordsPerDate = {};
+        let missedDateNavBtnMap = new Map();
+        let missedDateCardEls = [];
+        let activeMissedNavBtnEl = null;
+        let activeMissedJumpDate = null;
+        let missedJumpScrollLockUntil = 0;
+        let missedListScrollListenerBound = false;
+        let missedScrollSpyRafId = null;
+        let missedSearchDebounceTimer = null;
+        const missedTimeFormatter = (typeof Intl !== 'undefined' && Intl.DateTimeFormat)
+            ? new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+            : null;
         let reinforceState = null;
 
         function loadDailyMissedStore() {
@@ -2453,17 +2646,375 @@
 
         function handleMissedSearchInput() {
             const input = document.getElementById('missedSearchInput');
-            currentMissedSearch = (input?.value || '').trim().toLowerCase();
-            renderDailyMissedList();
+            const nextQuery = (input?.value || '').trim().toLowerCase();
+            if (missedSearchDebounceTimer) {
+                clearTimeout(missedSearchDebounceTimer);
+            }
+            missedSearchDebounceTimer = setTimeout(() => {
+                missedSearchDebounceTimer = null;
+                if (nextQuery !== currentMissedSearch) {
+                    currentMissedSearch = nextQuery;
+                    renderDailyMissedList();
+                }
+            }, 120);
+        }
+
+        function formatMissedTime(isoStr) {
+            if (!isoStr) return '--';
+            const d = new Date(isoStr);
+            if (Number.isNaN(d.getTime())) return '--';
+            return missedTimeFormatter ? missedTimeFormatter.format(d) : d.toLocaleTimeString();
+        }
+
+        function buildMissedWordTableHtml(dateStr, words) {
+            const safeJsDate = escapeJsString(dateStr);
+            const wordRows = (words || []).map((w, wIdx) => {
+                const isMastered = !!w.mastered;
+                const masteryChip = isMastered
+                    ? `<span class="missed-chip-mastered"><i class="ph-bold ph-check"></i> 已攻克 (评分 ${w.lastDrillScore != null ? w.lastDrillScore : '≥3'})</span>`
+                    : `<span class="missed-chip-pending"><i class="ph-bold ph-hourglass-high"></i> 待强化 (需 ≥ 3 分)</span>`;
+
+                const missBadge = (w.missCount && w.missCount > 1)
+                    ? `<span class="text-[10px] text-rose-400 font-mono">失误 ${w.missCount} 次</span>`
+                    : `<span class="text-[10px] text-slate-400 font-mono">失误 1 次</span>`;
+
+                const lastTime = formatMissedTime(w.lastMissedAt);
+
+                return `
+                    <tr class="missed-word-row">
+                        <td>${wIdx + 1}</td>
+                        <td>
+                            <div class="flex items-center gap-2">
+                                <span class="font-thai text-base font-bold text-white">${escapeHtmlText(w.thaiWord)}</span>
+                                <button type="button" onclick="window.playSentenceVoice('${escapeJsString(w.thaiWord)}', '${escapeJsString(w.audioUrl)}')" title="播放发音" class="missed-play-btn">
+                                    <i class="ph-bold ph-speaker-high text-xs"></i>
+                                </button>
+                            </div>
+                        </td>
+                        <td class="font-mono text-violet-300">${escapeHtmlText(w.phonetic || '--')}</td>
+                        <td class="text-slate-300">${escapeHtmlText(w.meaning || '--')}</td>
+                        <td>
+                            <div class="flex flex-col">
+                                ${missBadge}
+                                <span class="text-[10px] text-slate-500">${lastTime}</span>
+                            </div>
+                        </td>
+                        <td class="text-center">${masteryChip}</td>
+                        <td>
+                            <button type="button" onclick="startSingleWordReinforce('${safeJsDate}', '${escapeJsString(String(w.id))}')" title="单独对此单词进行循环强化" class="missed-drill-btn">
+                                <i class="ph-bold ph-play"></i>
+                                突击
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            return `
+                <table class="missed-word-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>泰文单词</th>
+                            <th>拼音音标</th>
+                            <th>中文释义</th>
+                            <th>失误记录</th>
+                            <th class="text-center">攻克状态</th>
+                            <th>单词突击</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${wordRows}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function updateSingleMissedDateCardCollapse(dateStr, shouldCollapse) {
+            if (shouldCollapse) {
+                collapsedMissedDates.add(dateStr);
+            } else {
+                collapsedMissedDates.delete(dateStr);
+            }
+
+            const cardEl = document.getElementById(`missedDateCard-${dateStr}`);
+            if (!cardEl) return false;
+
+            const bodyEl = cardEl.querySelector('.missed-date-body');
+            const toggleBtn = cardEl.querySelector('.missed-date-toggle-btn');
+            const toggleIcon = toggleBtn ? toggleBtn.querySelector('i') : null;
+            const toggleLabel = toggleBtn ? toggleBtn.querySelector('span') : null;
+
+            cardEl.classList.toggle('is-collapsed', shouldCollapse);
+
+            if (bodyEl) {
+                if (shouldCollapse) {
+                    bodyEl.classList.add('hidden');
+                    bodyEl.classList.remove('block');
+                } else {
+                    if (bodyEl.dataset.rendered !== '1') {
+                        const words = lastRenderedMissedWordsPerDate[dateStr] || [];
+                        bodyEl.innerHTML = buildMissedWordTableHtml(dateStr, words);
+                        bodyEl.dataset.rendered = '1';
+                    }
+                    bodyEl.classList.remove('hidden');
+                    bodyEl.classList.add('block');
+                }
+            }
+
+            if (toggleBtn) {
+                toggleBtn.title = shouldCollapse ? '展开单词列表' : '折叠单词列表';
+            }
+            if (toggleIcon) {
+                toggleIcon.className = `ph-bold ${shouldCollapse ? 'ph-caret-down' : 'ph-caret-up'}`;
+            }
+            if (toggleLabel) {
+                toggleLabel.innerText = shouldCollapse ? '展开清单' : '收起清单';
+            }
+
+            updateToggleAllMissedDatesButton(lastRenderedMissedDateKeys);
+            return true;
         }
 
         function toggleMissedDateDetails(dateStr) {
-            if (collapsedMissedDates.has(dateStr)) {
-                collapsedMissedDates.delete(dateStr);
-            } else {
-                collapsedMissedDates.add(dateStr);
+            const shouldCollapse = !collapsedMissedDates.has(dateStr);
+            if (!updateSingleMissedDateCardCollapse(dateStr, shouldCollapse)) {
+                renderDailyMissedList();
             }
-            renderDailyMissedList();
+        }
+
+        function updateToggleAllMissedDatesButton(visibleDateKeys) {
+            const iconEl = document.getElementById('iconToggleAllMissedDates');
+            const textEl = document.getElementById('textToggleAllMissedDates');
+            if (!iconEl || !textEl) return;
+            const allCollapsed = visibleDateKeys.length > 0 && visibleDateKeys.every(d => collapsedMissedDates.has(d));
+            if (allCollapsed) {
+                iconEl.className = 'ph-bold ph-arrows-out-line-vertical text-xs';
+                textEl.innerText = '全展开';
+            } else {
+                iconEl.className = 'ph-bold ph-arrows-in-line-vertical text-xs';
+                textEl.innerText = '全收起';
+            }
+        }
+
+        function toggleAllMissedDatesCollapse() {
+            if (!lastRenderedMissedDateKeys || lastRenderedMissedDateKeys.length === 0) return;
+            const allCollapsed = lastRenderedMissedDateKeys.every(d => collapsedMissedDates.has(d));
+            const shouldCollapse = !allCollapsed;
+            lastRenderedMissedDateKeys.forEach(dateStr => {
+                updateSingleMissedDateCardCollapse(dateStr, shouldCollapse);
+            });
+            updateToggleAllMissedDatesButton(lastRenderedMissedDateKeys);
+        }
+
+        function setActiveMissedDateNav(dateStr, scrollNavIntoView = false) {
+            if (dateStr === activeMissedJumpDate && activeMissedNavBtnEl && activeMissedNavBtnEl.isConnected) {
+                return;
+            }
+            activeMissedJumpDate = dateStr || null;
+
+            if (activeMissedNavBtnEl) {
+                activeMissedNavBtnEl.classList.remove('is-active');
+                activeMissedNavBtnEl.removeAttribute('aria-current');
+                activeMissedNavBtnEl = null;
+            }
+
+            if (!activeMissedJumpDate) return;
+            const nextBtn = missedDateNavBtnMap.get(activeMissedJumpDate);
+            if (!nextBtn) return;
+
+            nextBtn.classList.add('is-active');
+            nextBtn.setAttribute('aria-current', 'true');
+            activeMissedNavBtnEl = nextBtn;
+
+            if (scrollNavIntoView) {
+                const navList = document.getElementById('dailyMissedDateNavList');
+                if (navList) {
+                    if (navList.scrollHeight > navList.clientHeight + 4) {
+                        const btnTop = nextBtn.offsetTop;
+                        const btnBottom = btnTop + nextBtn.offsetHeight;
+                        if (btnTop < navList.scrollTop) {
+                            navList.scrollTop = Math.max(0, btnTop - 8);
+                        } else if (btnBottom > navList.scrollTop + navList.clientHeight) {
+                            navList.scrollTop = btnBottom - navList.clientHeight + 8;
+                        }
+                    } else if (navList.scrollWidth > navList.clientWidth + 4) {
+                        const btnLeft = nextBtn.offsetLeft;
+                        const btnRight = btnLeft + nextBtn.offsetWidth;
+                        if (btnLeft < navList.scrollLeft) {
+                            navList.scrollLeft = Math.max(0, btnLeft - 8);
+                        } else if (btnRight > navList.scrollLeft + navList.clientWidth) {
+                            navList.scrollLeft = btnRight - navList.clientWidth + 8;
+                        }
+                    }
+                }
+            }
+        }
+
+        function bindMissedListScrollSpy() {
+            if (missedListScrollListenerBound) return;
+            const listContainer = document.getElementById('dailyMissedListContainer');
+            if (!listContainer) return;
+            missedListScrollListenerBound = true;
+
+            listContainer.addEventListener('scroll', () => {
+                if (Date.now() < missedJumpScrollLockUntil) return;
+                if (missedScrollSpyRafId) return;
+                missedScrollSpyRafId = requestAnimationFrame(() => {
+                    missedScrollSpyRafId = null;
+                    const cards = missedDateCardEls;
+                    const len = cards.length;
+                    if (len === 0) return;
+
+                    const scrollTop = listContainer.scrollTop;
+                    // If scrolled to the very bottom, activate the last date card
+                    if (listContainer.scrollHeight - scrollTop - listContainer.clientHeight <= 8) {
+                        const lastDate = cards[len - 1].dataset.missedDate;
+                        if (lastDate && lastDate !== activeMissedJumpDate) {
+                            setActiveMissedDateNav(lastDate, true);
+                        }
+                        return;
+                    }
+
+                    // Binary search for the last card with offsetTop <= scrollTop + 36
+                    const threshold = scrollTop + 36;
+                    let lo = 0;
+                    let hi = len - 1;
+                    let bestIdx = 0;
+                    while (lo <= hi) {
+                        const mid = (lo + hi) >> 1;
+                        if (cards[mid].offsetTop <= threshold) {
+                            bestIdx = mid;
+                            lo = mid + 1;
+                        } else {
+                            hi = mid - 1;
+                        }
+                    }
+
+                    const bestDate = cards[bestIdx].dataset.missedDate;
+                    if (bestDate && bestDate !== activeMissedJumpDate) {
+                        setActiveMissedDateNav(bestDate, true);
+                    }
+                });
+            }, { passive: true });
+        }
+
+        function renderDailyMissedDateNav(filteredDateKeys, allDateStats, wordsPerDate) {
+            const navPanel = document.getElementById('dailyMissedDateNavPanel');
+            const navList = document.getElementById('dailyMissedDateNavList');
+            const navCount = document.getElementById('missedDateNavCount');
+            if (!navPanel || !navList) return;
+
+            missedDateNavBtnMap.clear();
+            activeMissedNavBtnEl = null;
+
+            if (!filteredDateKeys || filteredDateKeys.length === 0) {
+                navPanel.classList.add('hidden');
+                navList.innerHTML = '';
+                if (navCount) navCount.innerText = '0';
+                activeMissedJumpDate = null;
+                return;
+            }
+
+            navPanel.classList.remove('hidden');
+            if (navCount) navCount.innerText = `${filteredDateKeys.length}`;
+            updateToggleAllMissedDatesButton(filteredDateKeys);
+
+            if (!activeMissedJumpDate || !filteredDateKeys.includes(activeMissedJumpDate)) {
+                activeMissedJumpDate = filteredDateKeys[0];
+            }
+
+            const todayStr = getTodayDateStr();
+            const dYesterday = new Date();
+            dYesterday.setDate(dYesterday.getDate() - 1);
+            const yesterdayStr = `${dYesterday.getFullYear()}-${String(dYesterday.getMonth() + 1).padStart(2, '0')}-${String(dYesterday.getDate()).padStart(2, '0')}`;
+
+            navList.innerHTML = filteredDateKeys.map(dateStr => {
+                const stats = allDateStats[dateStr] || { total: 0, pending: 0, mastered: 0 };
+                const matchedWordsCount = (wordsPerDate[dateStr] || []).length;
+                const isActive = dateStr === activeMissedJumpDate;
+                const safeDate = escapeHtmlText(dateStr);
+                const jsDate = escapeJsString(dateStr);
+
+                let relShort = '';
+                if (dateStr === todayStr) {
+                    relShort = '<span class="px-1 py-0.2 rounded text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0">今</span>';
+                } else if (dateStr === yesterdayStr) {
+                    relShort = '<span class="px-1 py-0.2 rounded text-[9px] font-semibold bg-white/10 text-slate-300 shrink-0">昨</span>';
+                }
+
+                const statusPill = stats.pending > 0
+                    ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30 shrink-0" title="待消灭 ${stats.pending} / 总计 ${stats.total} 词">${stats.pending}/${stats.total}</span>`
+                    : `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0" title="全部已攻克 (${stats.total} 词)">✓${stats.total}</span>`;
+
+                const searchMatchHint = currentMissedSearch
+                    ? `<span class="text-[10px] text-amber-300/90 font-mono shrink-0" title="当前搜索命中词数">(${matchedWordsCount})</span>`
+                    : '';
+
+                return `
+                    <button type="button" data-date-nav="${safeDate}" onclick="jumpToMissedDate('${jsDate}')" ${isActive ? 'aria-current="true"' : ''} title="跳转到 ${safeDate}（待消灭 ${stats.pending} / 共 ${stats.total} 词）" class="missed-date-nav-btn${isActive ? ' is-active' : ''} shrink-0 md:w-full px-2.5 py-1.5 md:py-2 rounded-xl border text-left flex items-center justify-between gap-2 cursor-pointer">
+                        <span class="flex items-center gap-1.5 min-w-0">
+                            <span class="w-1.5 h-1.5 rounded-full shrink-0 ${stats.pending > 0 ? 'bg-rose-400' : 'bg-emerald-400'}"></span>
+                            <span class="font-mono text-xs font-semibold truncate">${safeDate}</span>
+                            ${relShort}
+                            ${searchMatchHint}
+                        </span>
+                        ${statusPill}
+                    </button>
+                `;
+            }).join('');
+
+            // Build O(1) lookup map for active highlight toggling
+            navList.querySelectorAll('[data-date-nav]').forEach(btn => {
+                const key = btn.getAttribute('data-date-nav');
+                if (key) {
+                    missedDateNavBtnMap.set(key, btn);
+                    if (key === activeMissedJumpDate) {
+                        activeMissedNavBtnEl = btn;
+                    }
+                }
+            });
+        }
+
+        function jumpToMissedDate(dateStr) {
+            if (!dateStr) return;
+            const listContainer = document.getElementById('dailyMissedListContainer');
+            if (!listContainer) return;
+
+            // If target date is currently collapsed, lazily expand ONLY that card (no full list rebuild)
+            if (collapsedMissedDates.has(dateStr)) {
+                updateSingleMissedDateCardCollapse(dateStr, false);
+            }
+
+            const cardEl = document.getElementById(`missedDateCard-${dateStr}`);
+            if (!cardEl) return;
+
+            const targetTop = Math.max(0, cardEl.offsetTop - 12);
+            const distance = Math.abs(targetTop - listContainer.scrollTop);
+            const useSmooth = distance <= 800;
+
+            missedJumpScrollLockUntil = Date.now() + (useSmooth ? 420 : 120);
+            setActiveMissedDateNav(dateStr, false);
+
+            listContainer.scrollTo({
+                top: targetTop,
+                behavior: useSmooth ? 'smooth' : 'auto'
+            });
+
+            // For long instant jumps across content-visibility:auto cards, realign once after layout settles
+            if (!useSmooth) {
+                requestAnimationFrame(() => {
+                    const settledTop = Math.max(0, cardEl.offsetTop - 12);
+                    if (Math.abs(settledTop - listContainer.scrollTop) > 16) {
+                        listContainer.scrollTop = settledTop;
+                    }
+                });
+            }
+
+            // Brief visual highlight on target card
+            cardEl.classList.remove('missed-date-jump-highlight');
+            void cardEl.offsetWidth;
+            cardEl.classList.add('missed-date-jump-highlight');
         }
 
         function resetDateMissedWords(dateStr) {
@@ -2603,21 +3154,31 @@
                 });
             }
 
-            // 4. Handle empty state
+            // 4. Sync Date Quick-Jump Sidebar & handle empty state
+            lastRenderedMissedDateKeys = filteredDateKeys;
+            lastRenderedMissedWordsPerDate = wordsPerDate;
+            renderDailyMissedDateNav(filteredDateKeys, allDateStats, wordsPerDate);
+            bindMissedListScrollSpy();
+
             if (filteredDateKeys.length === 0) {
                 container.innerHTML = '';
+                missedDateCardEls = [];
+                container.classList.add('hidden');
                 if (emptyState) emptyState.classList.remove('hidden');
                 return;
             }
 
+            container.classList.remove('hidden');
             if (emptyState) emptyState.classList.add('hidden');
 
-            // 5. Render date cards
+            // 5. Render date cards (collapsed cards skip table DOM until expanded)
             container.innerHTML = filteredDateKeys.map(dateStr => {
                 const stats = allDateStats[dateStr];
                 const words = wordsPerDate[dateStr] || [];
                 const isCollapsed = collapsedMissedDates.has(dateStr);
                 const relTag = formatRelativeDateTag(dateStr);
+                const safeDateAttr = escapeHtmlText(dateStr);
+                const safeJsDate = escapeJsString(dateStr);
 
                 let statusBadge = '';
                 if (stats.pending === 0 && stats.total > 0) {
@@ -2636,57 +3197,10 @@
                     `;
                 }
 
-                // Render Word Rows inside table
-                const wordRows = words.map((w, wIdx) => {
-                    const isMastered = !!w.mastered;
-                    let masteryChip = isMastered
-                        ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                             <i class="ph-bold ph-check"></i> 已攻克 (评分 ${w.lastDrillScore != null ? w.lastDrillScore : '≥3'})
-                           </span>`
-                        : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/30">
-                             <i class="ph-bold ph-hourglass-high"></i> 待强化 (需 ≥ 3 分)
-                           </span>`;
-
-                    const missBadge = (w.missCount && w.missCount > 1) 
-                        ? `<span class="text-[10px] text-rose-400 font-mono">失误 ${w.missCount} 次</span>`
-                        : `<span class="text-[10px] text-slate-400 font-mono">失误 1 次</span>`;
-
-                    const lastTime = w.lastMissedAt ? new Date(w.lastMissedAt).toLocaleTimeString() : '--';
-
-                    return `
-                        <tr class="hover:bg-white/[0.04] transition group">
-                            <td class="py-2.5 pl-3 pr-2 font-mono text-xs text-slate-500">${wIdx + 1}</td>
-                            <td class="py-2.5 px-3">
-                                <div class="flex items-center gap-2">
-                                    <span class="font-thai text-base font-bold text-white">${w.thaiWord}</span>
-                                    <button onclick="window.playSentenceVoice('${escapeJsString(w.thaiWord)}', '${escapeJsString(w.audioUrl)}')" title="播放发音" class="h-6 w-6 rounded-lg bg-violet-600/30 hover:bg-violet-600 text-violet-300 hover:text-white flex items-center justify-center transition">
-                                        <i class="ph-bold ph-speaker-high text-xs"></i>
-                                    </button>
-                                </div>
-                            </td>
-                            <td class="py-2.5 px-3 font-mono text-xs text-violet-300">${w.phonetic || '--'}</td>
-                            <td class="py-2.5 px-3 text-xs text-slate-300">${w.meaning || '--'}</td>
-                            <td class="py-2.5 px-3">
-                                <div class="flex flex-col">
-                                    ${missBadge}
-                                    <span class="text-[10px] text-slate-500">${lastTime}</span>
-                                </div>
-                            </td>
-                            <td class="py-2.5 px-3 text-center">
-                                ${masteryChip}
-                            </td>
-                            <td class="py-2.5 pr-3 pl-2 text-right">
-                                <button onclick="startSingleWordReinforce('${dateStr}', '${w.id}')" title="单独对此单词进行循环强化" class="px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-300 hover:text-rose-200 text-xs font-semibold inline-flex items-center gap-1 transition">
-                                    <i class="ph-bold ph-play"></i>
-                                    突击
-                                </button>
-                            </td>
-                        </tr>
-                    `;
-                }).join('');
+                const tableHtml = isCollapsed ? '' : buildMissedWordTableHtml(dateStr, words);
 
                 return `
-                    <div class="glass-card rounded-2xl border border-white/10 hover:border-white/20 overflow-hidden transition shadow-lg">
+                    <div id="missedDateCard-${safeDateAttr}" data-missed-date="${safeDateAttr}" class="missed-date-card${isCollapsed ? ' is-collapsed' : ''} rounded-2xl overflow-hidden shadow-md">
                         <!-- Date Card Header -->
                         <div class="p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 bg-white/[0.02]">
                             <div class="flex items-center gap-3">
@@ -2695,7 +3209,7 @@
                                 </div>
                                 <div>
                                     <div class="flex items-center gap-2">
-                                        <span class="font-mono text-sm sm:text-base font-bold text-white">${dateStr}</span>
+                                        <span class="font-mono text-sm sm:text-base font-bold text-white">${safeDateAttr}</span>
                                         ${relTag}
                                         ${statusBadge}
                                     </div>
@@ -2713,21 +3227,21 @@
 
                             <!-- Action buttons on card header -->
                             <div class="flex items-center gap-2 flex-wrap">
-                                <button onclick="startReinforceDrill('${dateStr}')" title="对该日期的错词进行循环强化练习，直到全部评分 ≥ 3" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-500 hover:to-orange-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-md shadow-rose-500/20 transition active:scale-95">
+                                <button type="button" onclick="startReinforceDrill('${safeJsDate}')" title="对该日期的错词进行循环强化练习，直到全部评分 ≥ 3" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-500 hover:to-orange-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-md shadow-rose-500/20 cursor-pointer">
                                     <i class="ph-bold ph-lightning"></i>
                                     <span>强化复习 (${stats.pending > 0 ? stats.pending + ' 待消灭' : '全组 ' + stats.total})</span>
                                 </button>
 
-                                <button onclick="toggleMissedDateDetails('${dateStr}')" title="${isCollapsed ? '展开单词列表' : '折叠单词列表'}" class="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-slate-300 hover:text-white flex items-center gap-1 transition">
+                                <button type="button" onclick="toggleMissedDateDetails('${safeJsDate}')" title="${isCollapsed ? '展开单词列表' : '折叠单词列表'}" class="missed-date-toggle-btn px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-slate-300 hover:text-white flex items-center gap-1 cursor-pointer">
                                     <i class="ph-bold ${isCollapsed ? 'ph-caret-down' : 'ph-caret-up'}"></i>
                                     <span class="hidden sm:inline">${isCollapsed ? '展开清单' : '收起清单'}</span>
                                 </button>
 
-                                <button onclick="resetDateMissedWords('${dateStr}')" title="将该日期所有错词标记为未攻克，以便从头练习" class="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-slate-400 hover:text-white transition">
+                                <button type="button" onclick="resetDateMissedWords('${safeJsDate}')" title="将该日期所有错词标记为未攻克，以便从头练习" class="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-slate-400 hover:text-white cursor-pointer">
                                     <i class="ph-bold ph-arrow-counter-clockwise"></i>
                                 </button>
 
-                                <button onclick="deleteDateMissedWords('${dateStr}')" title="删除该日期的错词归档" class="px-2.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-xs text-rose-400 hover:text-rose-300 transition">
+                                <button type="button" onclick="deleteDateMissedWords('${safeJsDate}')" title="删除该日期的错词归档" class="px-2.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-xs text-rose-400 hover:text-rose-300 cursor-pointer">
                                     <i class="ph-bold ph-trash"></i>
                                 </button>
                             </div>
@@ -2735,31 +3249,19 @@
 
                         <!-- Progress Bar -->
                         <div class="w-full bg-white/5 h-1.5 overflow-hidden">
-                            <div class="h-full bg-gradient-to-r from-rose-500 via-amber-500 to-emerald-500 transition-all duration-500" style="width: ${stats.percent}%;"></div>
+                            <div class="h-full bg-gradient-to-r from-rose-500 via-amber-500 to-emerald-500" style="width: ${stats.percent}%;"></div>
                         </div>
 
-                        <!-- Collapsible Word List Table -->
-                        <div class="${isCollapsed ? 'hidden' : 'block'} border-t border-white/5 bg-slate-900/30 overflow-x-auto">
-                            <table class="w-full text-left border-collapse text-xs">
-                                <thead>
-                                    <tr class="border-b border-white/5 text-[11px] text-slate-400 bg-white/[0.01]">
-                                        <th class="py-2 pl-3 pr-2 w-8">#</th>
-                                        <th class="py-2 px-3">泰文单词</th>
-                                        <th class="py-2 px-3">拼音音标</th>
-                                        <th class="py-2 px-3">中文释义</th>
-                                        <th class="py-2 px-3">失误记录</th>
-                                        <th class="py-2 px-3 text-center">攻克状态</th>
-                                        <th class="py-2 pr-3 pl-2 text-right">单词突击</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-white/5">
-                                    ${wordRows}
-                                </tbody>
-                            </table>
+                        <!-- Collapsible Word List Table (Lazy rendered when expanded) -->
+                        <div class="missed-date-body ${isCollapsed ? 'hidden' : 'block'} border-t border-white/5 bg-slate-900/30 overflow-x-auto" data-rendered="${isCollapsed ? '0' : '1'}">
+                            ${tableHtml}
                         </div>
                     </div>
                 `;
             }).join('');
+
+            // Cache card elements once for fast O(log N) scroll-spy
+            missedDateCardEls = Array.from(container.querySelectorAll('[data-missed-date]'));
         }
 
         // -------------------------------------------------------------
@@ -4019,15 +4521,48 @@
         function returnToSelection() {
             const modalTransition = document.getElementById('modalInterRoundTransition');
             if (modalTransition) modalTransition.classList.add('hidden');
+            closeTodayResultsModal();
+            closeDailyMissedModal();
             document.getElementById('viewSession').classList.add('hidden');
             document.getElementById('viewExampleSession').classList.add('hidden');
             document.getElementById('viewSummary').classList.add('hidden');
             document.getElementById('viewSelection').classList.remove('hidden');
+            if (window.location.search) {
+                try {
+                    window.history.replaceState({}, '', window.location.pathname);
+                } catch (e) {}
+            }
             loadAppStats();
             loadCollections();
             updateTodayResultBadge();
             updateMissedBadges();
             syncSideAppState('viewSelection');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function handleHeaderBackToHome() {
+            const modalInterRound = document.getElementById('modalInterRoundTransition');
+            if (modalInterRound && !modalInterRound.classList.contains('hidden')) {
+                if (confirm('确定要中断错词强化练习并返回初始主界面吗？')) {
+                    modalInterRound.classList.add('hidden');
+                    returnToSelection();
+                }
+                return;
+            }
+
+            const exampleSessionEl = document.getElementById('viewExampleSession');
+            if (exampleSessionEl && !exampleSessionEl.classList.contains('hidden')) {
+                confirmExitExampleSession();
+                return;
+            }
+
+            const sessionEl = document.getElementById('viewSession');
+            if (sessionEl && !sessionEl.classList.contains('hidden')) {
+                confirmExitSession();
+                return;
+            }
+
+            returnToSelection();
         }
 
         // -------------------------------------------------------------
@@ -4586,6 +5121,10 @@
         }
 
         // Expose functions globally for HTML event attributes
+        window.handleHeaderBackToHome = handleHeaderBackToHome;
+        window.returnToSelection = returnToSelection;
+        window.jumpToMissedDate = jumpToMissedDate;
+        window.toggleAllMissedDatesCollapse = toggleAllMissedDatesCollapse;
         window.resumeCollectionReview = resumeCollectionReview;
         window.restartCollectionReview = restartCollectionReview;
         window.confirmExitSession = confirmExitSession;
