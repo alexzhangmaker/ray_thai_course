@@ -576,6 +576,43 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Collection JSON Array Export Card -->
+            <div class="glass-panel rounded-3xl p-6 sm:p-8 space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                            <span>单词集合JSON导出</span>
+                            <span id="exportCollectionStatsBadge" class="hidden text-[11px] font-mono font-medium px-2.5 py-0.5 rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/30">0 词</span>
+                        </h2>
+                        <p class="text-xs text-slate-400">选择一个已存在的单词集合，生成该集合的标准单词 JSON 数组并一键拷贝到剪贴板，供后续二次编辑、分享或重新导入使用。</p>
+                    </div>
+                </div>
+
+                <!-- Collection Selector & Copy Action -->
+                <div class="flex flex-col md:flex-row md:items-end gap-3">
+                    <div class="flex-1 space-y-1.5">
+                        <label for="exportCollectionSelect" class="block text-xs font-semibold text-slate-300">选择要导出的单词集合:</label>
+                        <select id="exportCollectionSelect" onchange="onExportCollectionChange()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-slate-200 text-xs focus:outline-none focus:border-violet-500 transition">
+                            <option value="">-- 请选择要导出的单词集合 --</option>
+                        </select>
+                    </div>
+
+                    <button type="button" id="btnCopyCollectionJson" onclick="copyExportCollectionJson()" disabled class="px-5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold text-xs shadow-lg shadow-violet-500/20 flex items-center justify-center gap-2 transition shrink-0">
+                        <i class="ph-bold ph-copy"></i>
+                        <span id="btnCopyCollectionJsonText">拷贝 JSON 数组到剪贴板</span>
+                    </button>
+                </div>
+
+                <!-- JSON Preview Textarea -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="exportCollectionJsonTextarea" class="block text-xs font-semibold text-slate-300">集合单词 JSON 数组预览:</label>
+                        <span id="exportCollectionCharCount" class="text-[11px] font-mono text-slate-400">未选择词集</span>
+                    </div>
+                    <textarea id="exportCollectionJsonTextarea" rows="10" readonly placeholder="请先在上方选择一个存在的单词集合，此处将自动展示该集合的单词 JSON 数组..." class="w-full p-4 rounded-xl bg-slate-950 border border-white/10 font-mono text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-violet-500 custom-scrollbar"></textarea>
+                </div>
+            </div>
         </section>
 
         <!-- ========================================================= -->
@@ -1256,6 +1293,13 @@
                     section.classList.add('hidden');
                 }
             });
+
+            if (tabId === 'import') {
+                const exportColSelect = document.getElementById('exportCollectionSelect');
+                if (exportColSelect && exportColSelect.value) {
+                    loadExportCollectionJson(exportColSelect.value, false);
+                }
+            }
         }
 
         function capitalize(s) {
@@ -1423,12 +1467,32 @@
                 const curImportVal = importColSelect.value;
                 importColSelect.innerHTML = `
                     <option value="__NEW__">自动识别 / 新建词集</option>
-                    ${collections.map(c => `<option value="${c.id}">归入现有词集: ${c.name}</option>`).join('')}
+                    ${collections.map(c => `<option value="${c.id}">归入现有词集: ${escapeHtml(c.name)}</option>`).join('')}
                 `;
                 if (curImportVal && (curImportVal === '__NEW__' || collections.some(c => c.id === curImportVal))) {
                     importColSelect.value = curImportVal;
                 } else {
                     importColSelect.value = '__NEW__';
+                }
+            }
+
+            // Export collection JSON dropdown
+            const exportColSelect = document.getElementById('exportCollectionSelect');
+            if (exportColSelect) {
+                const curExportVal = exportColSelect.value;
+                exportColSelect.innerHTML = `
+                    <option value="">-- 请选择要导出的单词集合 --</option>
+                    ${collections.map(c => `<option value="${c.id}">${escapeHtml(c.name)} (${c.wordCount} 词)</option>`).join('')}
+                `;
+                if (curExportVal && collections.some(c => c.id === curExportVal)) {
+                    exportColSelect.value = curExportVal;
+                    const importTab = document.getElementById('tabImport');
+                    if (importTab && !importTab.classList.contains('hidden')) {
+                        loadExportCollectionJson(curExportVal, false);
+                    }
+                } else {
+                    exportColSelect.value = '';
+                    resetExportCollectionState();
                 }
             }
 
@@ -2829,6 +2893,165 @@
             } catch (err) {
                 console.error('Failed to export JSON:', err);
                 alert('导出失败: ' + err.message);
+            }
+        }
+
+        // -------------------------------------------------------------
+        // Single Collection JSON Array Export & Clipboard Copy
+        // -------------------------------------------------------------
+        let exportCollectionFetchSeq = 0;
+        let exportCollectionCurrentMeta = null;
+        let copyCollectionJsonBtnTimer = null;
+
+        function resetExportCollectionState() {
+            exportCollectionCurrentMeta = null;
+            const textarea = document.getElementById('exportCollectionJsonTextarea');
+            const copyBtn = document.getElementById('btnCopyCollectionJson');
+            const copyBtnText = document.getElementById('btnCopyCollectionJsonText');
+            const statsBadge = document.getElementById('exportCollectionStatsBadge');
+            const charCountEl = document.getElementById('exportCollectionCharCount');
+
+            if (textarea) textarea.value = '';
+            if (copyBtn) copyBtn.disabled = true;
+            if (copyBtnText) copyBtnText.innerText = '拷贝 JSON 数组到剪贴板';
+            if (statsBadge) {
+                statsBadge.innerText = '0 词';
+                statsBadge.classList.add('hidden');
+            }
+            if (charCountEl) charCountEl.innerText = '未选择词集';
+        }
+
+        function onExportCollectionChange() {
+            const sel = document.getElementById('exportCollectionSelect');
+            const colId = sel ? sel.value : '';
+            if (!colId) {
+                exportCollectionFetchSeq++;
+                resetExportCollectionState();
+                return;
+            }
+            loadExportCollectionJson(colId, true);
+        }
+
+        async function loadExportCollectionJson(colId, showLoadingText = true) {
+            const textarea = document.getElementById('exportCollectionJsonTextarea');
+            const copyBtn = document.getElementById('btnCopyCollectionJson');
+            const statsBadge = document.getElementById('exportCollectionStatsBadge');
+            const charCountEl = document.getElementById('exportCollectionCharCount');
+
+            if (!colId || !textarea) {
+                resetExportCollectionState();
+                return;
+            }
+
+            const currentSeq = ++exportCollectionFetchSeq;
+            if (copyBtn) copyBtn.disabled = true;
+            if (showLoadingText) {
+                textarea.value = '// 正在加载单词集合 JSON 数据...';
+            }
+            if (charCountEl) charCountEl.innerText = '加载中...';
+
+            try {
+                const res = await fetchApi(`/collections/${encodeURIComponent(colId)}`);
+                if (currentSeq !== exportCollectionFetchSeq) return;
+
+                const col = res.collection || {};
+                const rawWords = Array.isArray(col.words) ? col.words : [];
+
+                const exportedArray = rawWords.map(w => {
+                    const item = {
+                        thaiWord: (w.thaiWord || '').trim(),
+                        phonetic: (w.phonetic || w.transliteration || '').trim(),
+                        meaning: (w.meaning || '').trim(),
+                        examples: Array.isArray(w.examples)
+                            ? w.examples
+                                .map(ex => ({
+                                    thai: (ex.thai || ex.sentence || '').trim(),
+                                    translation: (ex.translation || ex.meaning || '').trim()
+                                }))
+                                .filter(ex => ex.thai || ex.translation)
+                            : []
+                    };
+                    if (w.audioUrl && w.audioUrl.trim()) {
+                        item.audioUrl = w.audioUrl.trim();
+                    }
+                    return item;
+                });
+
+                const jsonText = JSON.stringify(exportedArray, null, 2);
+                textarea.value = jsonText;
+                exportCollectionCurrentMeta = {
+                    id: col.id || colId,
+                    name: col.name || '',
+                    wordCount: exportedArray.length
+                };
+
+                if (statsBadge) {
+                    statsBadge.innerText = `共 ${exportedArray.length} 词`;
+                    statsBadge.classList.remove('hidden');
+                }
+                if (charCountEl) {
+                    charCountEl.innerText = `共 ${exportedArray.length} 词 · ${jsonText.length.toLocaleString()} 字符`;
+                }
+                if (copyBtn) copyBtn.disabled = false;
+            } catch (err) {
+                if (currentSeq !== exportCollectionFetchSeq) return;
+                console.error('Failed to load collection JSON for export:', err);
+                resetExportCollectionState();
+                if (charCountEl) charCountEl.innerText = '加载失败';
+                showToast('加载词集 JSON 失败: ' + err.message, 'error');
+            }
+        }
+
+        async function copyExportCollectionJson() {
+            const textarea = document.getElementById('exportCollectionJsonTextarea');
+            const btnTextEl = document.getElementById('btnCopyCollectionJsonText');
+            const sel = document.getElementById('exportCollectionSelect');
+
+            if (!sel || !sel.value || !exportCollectionCurrentMeta) {
+                showToast('请先选择一个要导出的单词集合', 'warning');
+                return;
+            }
+
+            const textToCopy = textarea ? textarea.value : '';
+            if (!textToCopy.trim()) {
+                showToast('当前没有可拷贝的 JSON 数据', 'warning');
+                return;
+            }
+
+            let copied = false;
+
+            if (navigator.clipboard && window.isSecureContext) {
+                try {
+                    await navigator.clipboard.writeText(textToCopy);
+                    copied = true;
+                } catch (err) {
+                    console.warn('Clipboard API copy failed, falling back to execCommand:', err);
+                }
+            }
+
+            if (!copied && textarea) {
+                try {
+                    textarea.focus();
+                    textarea.select();
+                    textarea.setSelectionRange(0, textToCopy.length);
+                    copied = document.execCommand('copy');
+                } catch (err) {
+                    console.error('Fallback copy failed:', err);
+                }
+            }
+
+            if (copied) {
+                const { name, wordCount } = exportCollectionCurrentMeta;
+                showToast(`已将「${name}」的 JSON 数组（共 ${wordCount} 词）拷贝到剪贴板！`, 'success');
+                if (btnTextEl) {
+                    btnTextEl.innerText = '已拷贝到剪贴板 ✓';
+                    if (copyCollectionJsonBtnTimer) clearTimeout(copyCollectionJsonBtnTimer);
+                    copyCollectionJsonBtnTimer = setTimeout(() => {
+                        btnTextEl.innerText = '拷贝 JSON 数组到剪贴板';
+                    }, 2200);
+                }
+            } else {
+                showToast('自动拷贝失败，请手动全选下方文本框内容进行复制', 'error');
             }
         }
 
