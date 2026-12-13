@@ -1305,7 +1305,7 @@
                 ${m.examples.map(ex => `
                   <div class="p-2 rounded-xl bg-white/5 border border-white/5 space-y-0.5">
                     <div class="font-thai text-sm text-indigo-200 font-medium">${this.escape(ex.sentence || '')}</div>
-                    <div class="text-xs text-slate-300">${this.escape(ex.meaning || '')}</div>
+                    ${ex.meaning ? `<div class="text-xs text-slate-300">${this.escape(ex.meaning)}</div>` : ''}
                   </div>
                 `).join('')}
               </div>
@@ -1323,7 +1323,7 @@
             ${word.examples.map(ex => `
               <div class="p-2 rounded-xl bg-white/5 border border-white/5 space-y-0.5">
                 <div class="font-thai text-sm text-indigo-200 font-medium">${this.escape(ex.sentence || '')}</div>
-                <div class="text-xs text-slate-300">${this.escape(ex.meaning || '')}</div>
+                ${ex.meaning ? `<div class="text-xs text-slate-300">${this.escape(ex.meaning)}</div>` : ''}
               </div>
             `).join('')}
           </div>
@@ -1523,7 +1523,7 @@
                 ${m.examples.map(ex => `
                   <div class="p-2 rounded-xl bg-white/5 border border-white/5 space-y-0.5">
                     <div class="font-thai text-sm text-indigo-200 font-medium">${this.escape(ex.sentence || '')}</div>
-                    <div class="text-xs text-slate-300">${this.escape(ex.meaning || '')}</div>
+                    ${ex.meaning ? `<div class="text-xs text-slate-300">${this.escape(ex.meaning)}</div>` : ''}
                   </div>
                 `).join('')}
               </div>

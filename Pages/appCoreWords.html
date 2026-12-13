@@ -1482,9 +1482,9 @@
                             meanings: Array.isArray(currentWord.meanings) ? currentWord.meanings.map(m => ({
                                 part_of_speech: m.part_of_speech || m.pos || '',
                                 meaning: m.meaning || m.chinese || '',
+                                // 伴侣屏例句仅推送泰语原文，不显示中文翻译，便于要求学生对例句进行口译
                                 examples: hideThaiAnswer ? [] : (Array.isArray(m.examples) ? m.examples.map(ex => ({
-                                    sentence: ex.sentence || '',
-                                    meaning: ex.meaning || ''
+                                    sentence: ex.sentence || ''
                                 })) : [])
                             })) : []
                         },
