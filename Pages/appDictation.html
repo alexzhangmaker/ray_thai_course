@@ -419,7 +419,7 @@
                                 <span id="badgeDueCount" class="px-2 py-0.5 text-xs rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold">0 词</span>
                             </div>
                             <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
-                                基于全局 SM-2 记忆算法排期，优先测验今天已经达到遗忘临界点的单词。
+                                基于全局 SM-2 记忆算法排期，按「错词重练 → 已复习到期词 → 未复习新词」顺序，优先保证已复习词汇得到巩固。
                             </p>
                         </div>
                     </div>
@@ -512,12 +512,22 @@
                                 <span id="badgeMissedPendingCount" class="px-2 py-0.5 text-xs rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold">0 待消灭</span>
                             </div>
                             <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
-                                按日期存储每日错词，循环测验直至每个错词纠正达标 (评分 ≥ 3)，复习进展清晰可查。
+                                每日错词自动同步保存至后台数据库，支持按指定日期或合并多日错词循环强化直至全部攻克。
                             </p>
                         </div>
                     </div>
-                    <div class="pt-6">
-                        <button type="button" onclick="event.stopPropagation(); openDailyMissedModal();" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-500 hover:to-orange-500 text-white font-semibold text-sm shadow-lg shadow-rose-500/25 flex items-center justify-center gap-2 transition transform active:scale-95">
+                    <div class="pt-4 space-y-2" onclick="event.stopPropagation()">
+                        <!-- Quick Date Selector for One-Click Date Missed Review -->
+                        <div class="flex items-center gap-1.5">
+                            <select id="dashboardMissedDateSelect" aria-label="快速选择指定日期错词" class="flex-1 min-w-0 h-9 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 focus:border-rose-500/60 focus:outline-none text-xs text-slate-200 font-mono transition cursor-pointer">
+                                <option value="" class="bg-slate-900 text-slate-300">选择指定日期错词...</option>
+                            </select>
+                            <button type="button" onclick="startDashboardSelectedDateDrill()" title="立即复习所选日期的错词" class="h-9 px-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-500/35 text-rose-200 hover:text-white text-xs font-semibold flex items-center gap-1 shrink-0 transition cursor-pointer active:scale-95">
+                                <i class="ph-bold ph-play"></i>
+                                <span>复习</span>
+                            </button>
+                        </div>
+                        <button type="button" onclick="openDailyMissedModal();" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-500 hover:to-orange-500 text-white font-semibold text-sm shadow-lg shadow-rose-500/25 flex items-center justify-center gap-2 transition transform active:scale-95 cursor-pointer">
                             <i class="ph-bold ph-lightning"></i>
                             错词集与强化复习
                         </button>
@@ -1308,12 +1318,15 @@
                         <i class="ph-fill ph-target"></i>
                     </div>
                     <div>
-                        <div class="flex items-center gap-2">
+                        <div class="flex items-center gap-2 flex-wrap">
                             <h3 class="text-base sm:text-lg font-bold text-white">每日错词本与循环强化中心</h3>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">本地持久归档</span>
+                            <span id="missedSyncStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 inline-flex items-center gap-1">
+                                <i class="ph-bold ph-cloud-check"></i>
+                                <span>后台数据库同步</span>
+                            </span>
                         </div>
                         <p class="text-xs text-slate-400 mt-0.5">
-                            按练习日期归档每日听写错词，支持选择单日或全量错词集循环复习，直到所有错词评分 ≥ 3 彻底攻克。
+                            每日错词持久化保存至后台数据库，支持指定单个日期或勾选多个日期合并循环复习，直到全部评分 ≥ 3 彻底攻克。
                         </p>
                     </div>
                 </div>
@@ -1353,6 +1366,72 @@
                 <div class="p-2.5 rounded-xl bg-white/5 border border-white/5 text-center">
                     <div class="text-[10px] text-slate-400">整体纠正消灭率</div>
                     <div id="missedMetricPercent" class="text-lg font-black text-violet-300 mt-0.5">100%</div>
+                </div>
+            </div>
+
+            <!-- Specific Date & Multi-Date Review Picker Bar -->
+            <div class="px-5 py-2.5 border-b border-white/10 bg-rose-950/20 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 text-xs">
+                <!-- Single Specific Date Picker -->
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-semibold text-rose-200 flex items-center gap-1.5 shrink-0">
+                        <i class="ph-bold ph-calendar-check text-rose-400 text-sm"></i>
+                        指定日期错词复习:
+                    </span>
+                    <input
+                        type="date"
+                        id="missedTargetDateInput"
+                        onchange="handleMissedTargetDateInputChange(this.value)"
+                        aria-label="选择指定错词日期"
+                        class="h-8 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 focus:border-rose-500 focus:outline-none text-xs text-white font-mono cursor-pointer transition"
+                    />
+                    <select
+                        id="missedTargetDateSelect"
+                        onchange="handleMissedTargetDateSelectChange(this.value)"
+                        aria-label="从已归档错词日期列表选择"
+                        class="h-8 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 focus:border-rose-500 focus:outline-none text-xs text-slate-200 font-mono cursor-pointer transition max-w-[240px]"
+                    >
+                        <option value="" class="bg-slate-900">选择有错词的日期...</option>
+                    </select>
+                    <select
+                        id="missedTargetScopeSelect"
+                        aria-label="指定日期复习范围"
+                        class="h-8 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 focus:border-rose-500 focus:outline-none text-xs text-slate-200 cursor-pointer transition"
+                    >
+                        <option value="pending_or_all" class="bg-slate-900">待消灭优先</option>
+                        <option value="all" class="bg-slate-900">重练该日全部错词</option>
+                    </select>
+                    <button
+                        type="button"
+                        id="btnStartTargetDateReview"
+                        onclick="startTargetDateReinforce()"
+                        class="h-8 px-3 rounded-xl bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-500 hover:to-orange-500 text-white font-semibold flex items-center gap-1.5 shadow-md shadow-rose-500/20 transition active:scale-95 cursor-pointer"
+                    >
+                        <i class="ph-bold ph-play"></i>
+                        <span>复习指定日期</span>
+                    </button>
+                </div>
+
+                <!-- Multi-Date Checkbox Merge Review Bar -->
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span id="missedMultiSelectSummary" class="text-[11px] text-slate-400">可勾选左侧或卡片复选框合并多日复习</span>
+                    <button
+                        type="button"
+                        id="btnClearMissedDateSelection"
+                        onclick="clearSelectedMissedDates()"
+                        class="hidden h-7 px-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-slate-300 hover:text-white transition cursor-pointer"
+                    >
+                        清空勾选
+                    </button>
+                    <button
+                        type="button"
+                        id="btnStartMultiDateReview"
+                        onclick="startSelectedDatesReinforce()"
+                        disabled
+                        class="hidden h-8 px-3 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 disabled:opacity-40 text-white font-semibold flex items-center gap-1.5 shadow-md shadow-violet-500/20 transition active:scale-95 cursor-pointer"
+                    >
+                        <i class="ph-bold ph-stack"></i>
+                        <span id="textStartMultiDateReview">合并复习已选日期</span>
+                    </button>
                 </div>
             </div>
 
@@ -2378,9 +2457,12 @@
         // Daily Missed Words Storage & Reinforcement Drill Controller
         // =============================================================
         const LOCAL_STORAGE_MISSED_WORDS = 'thai_dictation_daily_missed_words';
+        const LOCAL_STORAGE_MISSED_MIGRATED_FLAG = 'thai_dictation_daily_missed_migrated_v1';
         let currentMissedFilter = 'all';
         let currentMissedSearch = '';
         let collapsedMissedDates = new Set();
+        let selectedMissedDates = new Set();
+        let dailyMissedBackendSynced = false;
         let lastRenderedMissedDateKeys = [];
         let lastRenderedMissedWordsPerDate = {};
         let missedDateNavBtnMap = new Map();
@@ -2395,6 +2477,19 @@
             ? new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' })
             : null;
         let reinforceState = null;
+
+        function updateMissedSyncBadge(isSynced, customLabel = null) {
+            dailyMissedBackendSynced = Boolean(isSynced);
+            const badge = document.getElementById('missedSyncStatusBadge');
+            if (!badge) return;
+            if (isSynced) {
+                badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 inline-flex items-center gap-1';
+                badge.innerHTML = `<i class="ph-bold ph-cloud-check"></i><span>${escapeHtmlText(customLabel || '后台数据库同步')}</span>`;
+            } else {
+                badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 inline-flex items-center gap-1';
+                badge.innerHTML = `<i class="ph-bold ph-cloud-slash"></i><span>${escapeHtmlText(customLabel || '离线缓存模式')}</span>`;
+            }
+        }
 
         function loadDailyMissedStore() {
             try {
@@ -2412,12 +2507,205 @@
             try {
                 localStorage.setItem(LOCAL_STORAGE_MISSED_WORDS, JSON.stringify(store));
                 updateMissedBadges();
+                refreshMissedDatePickerOptions(store);
             } catch (e) {
                 console.error('Failed to save daily missed words store:', e);
             }
         }
 
-        function recordMissedWord(word, rating, dateStr = null) {
+        async function loadDailyMissedFromBackend({ mergeLocal = false } = {}) {
+            try {
+                let res = null;
+                const localStore = loadDailyMissedStore();
+                const hasLocalData = Object.keys(localStore).length > 0;
+                const alreadyMigrated = localStorage.getItem(LOCAL_STORAGE_MISSED_MIGRATED_FLAG) === '1';
+
+                if (mergeLocal && hasLocalData && !alreadyMigrated) {
+                    res = await fetchApi('/dictation/daily-missed/bulk-sync', {
+                        method: 'POST',
+                        body: JSON.stringify({ store: localStore })
+                    });
+                    localStorage.setItem(LOCAL_STORAGE_MISSED_MIGRATED_FLAG, '1');
+                } else {
+                    res = await fetchApi('/dictation/daily-missed');
+                    if (!alreadyMigrated) {
+                        localStorage.setItem(LOCAL_STORAGE_MISSED_MIGRATED_FLAG, '1');
+                    }
+                }
+
+                if (res && res.store && typeof res.store === 'object') {
+                    saveDailyMissedStore(res.store);
+                    updateMissedSyncBadge(true, '后台数据库已同步');
+                    const modal = document.getElementById('modalDailyMissed');
+                    if (modal && !modal.classList.contains('hidden')) {
+                        renderDailyMissedList();
+                    }
+                    return res.store;
+                }
+            } catch (err) {
+                console.warn('Failed to load daily missed words from backend, using local cache:', err);
+                updateMissedSyncBadge(false, '本地缓存 (未连后台)');
+            }
+            const fallbackStore = loadDailyMissedStore();
+            updateMissedBadges();
+            refreshMissedDatePickerOptions(fallbackStore);
+            return fallbackStore;
+        }
+
+        function refreshMissedDatePickerOptions(storeArg = null) {
+            const store = storeArg || loadDailyMissedStore();
+            const dateKeys = Object.keys(store).sort().reverse();
+            const todayStr = getTodayDateStr();
+
+            const buildOptionsHtml = (placeholderText) => {
+                let html = `<option value="" class="bg-slate-900 text-slate-300">${escapeHtmlText(placeholderText)}</option>`;
+                dateKeys.forEach(dateStr => {
+                    const words = Array.isArray(store[dateStr]?.words) ? store[dateStr].words : [];
+                    const total = words.length;
+                    const pending = words.filter(w => !w.mastered).length;
+                    const tag = dateStr === todayStr ? ' [今]' : '';
+                    const statusText = pending > 0 ? `待消灭 ${pending}/${total}` : `已攻克 ${total}`;
+                    html += `<option value="${escapeHtmlText(dateStr)}" class="bg-slate-900 text-white">${escapeHtmlText(dateStr)}${tag} · ${statusText}</option>`;
+                });
+                return html;
+            };
+
+            const dashSelect = document.getElementById('dashboardMissedDateSelect');
+            if (dashSelect) {
+                const prevVal = dashSelect.value;
+                dashSelect.innerHTML = buildOptionsHtml('选择指定日期错词...');
+                if (prevVal && store[prevVal]) {
+                    dashSelect.value = prevVal;
+                } else if (dateKeys.length > 0) {
+                    // Pre-select the latest date with pending missed words, or the latest archived date
+                    const firstPendingDate = dateKeys.find(d => (store[d]?.words || []).some(w => !w.mastered));
+                    dashSelect.value = firstPendingDate || dateKeys[0];
+                }
+            }
+
+            const modalSelect = document.getElementById('missedTargetDateSelect');
+            const modalInput = document.getElementById('missedTargetDateInput');
+            if (modalSelect) {
+                const prevVal = modalSelect.value || (modalInput ? modalInput.value : '');
+                modalSelect.innerHTML = buildOptionsHtml('选择有错词的日期...');
+                if (prevVal && store[prevVal]) {
+                    modalSelect.value = prevVal;
+                    if (modalInput) modalInput.value = prevVal;
+                } else if (dateKeys.length > 0) {
+                    const firstPendingDate = dateKeys.find(d => (store[d]?.words || []).some(w => !w.mastered));
+                    const defaultDate = firstPendingDate || dateKeys[0];
+                    modalSelect.value = defaultDate;
+                    if (modalInput && !modalInput.value) modalInput.value = defaultDate;
+                }
+            }
+
+            // Prune any selected dates that no longer exist
+            for (const d of Array.from(selectedMissedDates)) {
+                if (!store[d]) selectedMissedDates.delete(d);
+            }
+            updateMissedMultiSelectUI(store);
+        }
+
+        function updateMissedMultiSelectUI(storeArg = null) {
+            const store = storeArg || loadDailyMissedStore();
+            const selectedArr = Array.from(selectedMissedDates).filter(d => store[d]).sort().reverse();
+            const countDays = selectedArr.length;
+
+            const summaryEl = document.getElementById('missedMultiSelectSummary');
+            const clearBtn = document.getElementById('btnClearMissedDateSelection');
+            const startBtn = document.getElementById('btnStartMultiDateReview');
+            const startBtnText = document.getElementById('textStartMultiDateReview');
+
+            if (countDays === 0) {
+                if (summaryEl) summaryEl.innerText = '可勾选左侧或卡片复选框合并多日复习';
+                if (clearBtn) clearBtn.classList.add('hidden');
+                if (startBtn) {
+                    startBtn.classList.add('hidden');
+                    startBtn.disabled = true;
+                }
+                return;
+            }
+
+            const scope = document.getElementById('missedTargetScopeSelect')?.value || 'pending_or_all';
+            const uniqueAll = new Set();
+            const uniquePending = new Set();
+            selectedArr.forEach(d => {
+                (store[d]?.words || []).forEach(w => {
+                    uniqueAll.add(String(w.id));
+                    if (!w.mastered) uniquePending.add(String(w.id));
+                });
+            });
+            const effectiveCount = scope === 'all'
+                ? uniqueAll.size
+                : (uniquePending.size > 0 ? uniquePending.size : uniqueAll.size);
+
+            if (summaryEl) {
+                summaryEl.innerHTML = `已勾选 <strong class="text-violet-300">${countDays}</strong> 天（待消灭 <strong class="text-rose-300">${uniquePending.size}</strong> / 共 ${uniqueAll.size} 词）`;
+            }
+            if (clearBtn) clearBtn.classList.remove('hidden');
+            if (startBtn) {
+                startBtn.classList.remove('hidden');
+                startBtn.disabled = effectiveCount === 0;
+            }
+            if (startBtnText) {
+                startBtnText.innerText = `合并复习已选 ${countDays} 天 (${effectiveCount} 词)`;
+            }
+        }
+
+        function toggleMissedDateSelection(dateStr, event = null) {
+            if (event) event.stopPropagation();
+            if (!dateStr) return;
+            if (selectedMissedDates.has(dateStr)) {
+                selectedMissedDates.delete(dateStr);
+            } else {
+                selectedMissedDates.add(dateStr);
+            }
+            // Sync checkboxes in both sidebar and cards without rebuilding the full list
+            document.querySelectorAll(`[data-missed-check="${dateStr}"]`).forEach(cb => {
+                cb.checked = selectedMissedDates.has(dateStr);
+            });
+            updateMissedMultiSelectUI();
+        }
+
+        function clearSelectedMissedDates() {
+            selectedMissedDates.clear();
+            document.querySelectorAll('[data-missed-check]').forEach(cb => {
+                cb.checked = false;
+            });
+            updateMissedMultiSelectUI();
+        }
+
+        function handleMissedTargetDateInputChange(dateStr) {
+            if (!dateStr) return;
+            const modalSelect = document.getElementById('missedTargetDateSelect');
+            const store = loadDailyMissedStore();
+            if (modalSelect) {
+                modalSelect.value = store[dateStr] ? dateStr : '';
+            }
+            if (store[dateStr]) {
+                if (currentMissedFilter !== 'all' || currentMissedSearch) {
+                    setMissedFilter('all');
+                }
+                jumpToMissedDate(dateStr);
+            } else {
+                showToast(`[${dateStr}] 暂无归档的错词记录`, 'info');
+            }
+        }
+
+        function handleMissedTargetDateSelectChange(dateStr) {
+            const modalInput = document.getElementById('missedTargetDateInput');
+            if (modalInput && dateStr) {
+                modalInput.value = dateStr;
+            }
+            if (dateStr) {
+                if (!document.getElementById(`missedDateCard-${dateStr}`)) {
+                    setMissedFilter('all');
+                }
+                jumpToMissedDate(dateStr);
+            }
+        }
+
+        function recordMissedWord(word, rating, dateStr = null, { persistToBackend = false } = {}) {
             if (!word || !word.id) return;
             const store = loadDailyMissedStore();
             const targetDate = dateStr || getTodayDateStr();
@@ -2473,14 +2761,33 @@
 
             group.updatedAt = nowIso;
             saveDailyMissedStore(store);
+
+            if (persistToBackend) {
+                fetchApi('/dictation/daily-missed/record', {
+                    method: 'POST',
+                    body: JSON.stringify({ word, wordId: word.id, rating, dateStr: targetDate })
+                }).catch(err => console.warn('Failed to persist missed word to backend:', err));
+            }
         }
 
-        function markMissedWordMastered(wordId, dateSource, rating) {
+        function markMissedWordMastered(wordId, dateSource, rating, { dateStrs = null, persistToBackend = false } = {}) {
             const store = loadDailyMissedStore();
             const nowIso = new Date().toISOString();
             let changed = false;
 
-            if (dateSource && dateSource !== 'all_pending' && dateSource !== 'custom' && store[dateSource]) {
+            if (Array.isArray(dateStrs) && dateStrs.length > 0) {
+                dateStrs.forEach(d => {
+                    const group = store[d];
+                    const word = (group?.words || []).find(w => String(w.id) === String(wordId));
+                    if (word) {
+                        word.mastered = true;
+                        word.lastDrillScore = Number(rating);
+                        word.lastDrillAt = nowIso;
+                        group.updatedAt = nowIso;
+                        changed = true;
+                    }
+                });
+            } else if (dateSource && dateSource !== 'all_pending' && dateSource !== 'custom' && dateSource !== 'multi_dates' && store[dateSource]) {
                 const group = store[dateSource];
                 const word = (group.words || []).find(w => String(w.id) === String(wordId));
                 if (word) {
@@ -2507,33 +2814,35 @@
             if (changed) {
                 saveDailyMissedStore(store);
             }
+
+            if (persistToBackend) {
+                fetchApi('/dictation/daily-missed/mastered', {
+                    method: 'POST',
+                    body: JSON.stringify({ wordId, dateSource, dateStrs, rating })
+                }).catch(err => console.warn('Failed to persist mastered status to backend:', err));
+            }
         }
 
-        function syncHistoricalMissedFromLogs(notifyUser = false) {
+        async function syncHistoricalMissedFromLogs(notifyUser = false) {
             try {
+                // 1. First absorb any local browser logs into local store so nothing local is missed
                 const logs = loadLocalDictationRecords();
                 const missedLogs = logs.filter(r => Number(r.rating) < 3);
-                if (missedLogs.length === 0) {
-                    if (notifyUser) showToast('未发现历史错词记录');
-                    return 0;
-                }
+                const localStore = loadDailyMissedStore();
+                let localAdded = 0;
 
-                const store = loadDailyMissedStore();
-                let newlyAdded = 0;
-
-                // Process oldest to newest
                 const sortedLogs = [...missedLogs].reverse();
                 sortedLogs.forEach(r => {
                     const dateStr = r.dateStr || (r.reviewedAt ? r.reviewedAt.split('T')[0] : getTodayDateStr());
-                    if (!store[dateStr]) {
-                        store[dateStr] = {
+                    if (!localStore[dateStr]) {
+                        localStore[dateStr] = {
                             dateStr: dateStr,
                             createdAt: r.reviewedAt || new Date().toISOString(),
                             updatedAt: r.reviewedAt || new Date().toISOString(),
                             words: []
                         };
                     }
-                    const group = store[dateStr];
+                    const group = localStore[dateStr];
                     if (!Array.isArray(group.words)) group.words = [];
                     const existing = group.words.find(w => String(w.id) === String(r.wordId));
                     if (!existing) {
@@ -2554,22 +2863,46 @@
                             lastDrillScore: Number(r.rating),
                             lastDrillAt: r.reviewedAt || new Date().toISOString()
                         });
-                        newlyAdded++;
+                        localAdded++;
                     }
                 });
 
-                if (newlyAdded > 0) {
-                    saveDailyMissedStore(store);
+                if (localAdded > 0) {
+                    saveDailyMissedStore(localStore);
                 }
+
+                // 2. Push local store merge to backend & scan backend review logs
+                let backendNewlyAdded = 0;
+                try {
+                    if (Object.keys(localStore).length > 0) {
+                        await fetchApi('/dictation/daily-missed/bulk-sync', {
+                            method: 'POST',
+                            body: JSON.stringify({ store: localStore })
+                        });
+                    }
+                    const syncRes = await fetchApi('/dictation/daily-missed/sync-logs', {
+                        method: 'POST'
+                    });
+                    if (syncRes && syncRes.store) {
+                        saveDailyMissedStore(syncRes.store);
+                        backendNewlyAdded = syncRes.newlyAdded || 0;
+                        updateMissedSyncBadge(true, '后台数据库已同步');
+                    }
+                } catch (apiErr) {
+                    console.warn('Backend missed sync failed, kept local result:', apiErr);
+                    updateMissedSyncBadge(false, '本地缓存 (未连后台)');
+                }
+
                 updateMissedBadges();
                 if (notifyUser) {
-                    showToast(`扫描同步完成！共检测到 ${missedLogs.length} 条错词记录，新增 ${newlyAdded} 词归档`, 'success');
+                    const totalDates = Object.keys(loadDailyMissedStore()).length;
+                    showToast(`后台同步完成！共归档 ${totalDates} 天错词（本次从日志新增 ${backendNewlyAdded + localAdded} 条）`, 'success');
                     const modal = document.getElementById('modalDailyMissed');
                     if (modal && !modal.classList.contains('hidden')) {
                         renderDailyMissedList();
                     }
                 }
-                return newlyAdded;
+                return backendNewlyAdded + localAdded;
             } catch (e) {
                 console.error('Failed to sync historical missed words:', e);
                 if (notifyUser) showToast('扫描同步历史记录失败: ' + e.message, 'error');
@@ -2621,7 +2954,10 @@
             const modal = document.getElementById('modalDailyMissed');
             if (modal) {
                 modal.classList.remove('hidden');
+                refreshMissedDatePickerOptions();
                 renderDailyMissedList();
+                // Refresh latest archive from backend DB in background
+                loadDailyMissedFromBackend();
             }
         }
 
@@ -2951,16 +3287,29 @@
                     ? `<span class="text-[10px] text-amber-300/90 font-mono shrink-0" title="当前搜索命中词数">(${matchedWordsCount})</span>`
                     : '';
 
+                const isChecked = selectedMissedDates.has(dateStr);
+
                 return `
-                    <button type="button" data-date-nav="${safeDate}" onclick="jumpToMissedDate('${jsDate}')" ${isActive ? 'aria-current="true"' : ''} title="跳转到 ${safeDate}（待消灭 ${stats.pending} / 共 ${stats.total} 词）" class="missed-date-nav-btn${isActive ? ' is-active' : ''} shrink-0 md:w-full px-2.5 py-1.5 md:py-2 rounded-xl border text-left flex items-center justify-between gap-2 cursor-pointer">
-                        <span class="flex items-center gap-1.5 min-w-0">
-                            <span class="w-1.5 h-1.5 rounded-full shrink-0 ${stats.pending > 0 ? 'bg-rose-400' : 'bg-emerald-400'}"></span>
-                            <span class="font-mono text-xs font-semibold truncate">${safeDate}</span>
-                            ${relShort}
-                            ${searchMatchHint}
-                        </span>
-                        ${statusPill}
-                    </button>
+                    <div class="shrink-0 md:w-full flex items-center gap-1">
+                        <input
+                            type="checkbox"
+                            data-missed-check="${safeDate}"
+                            ${isChecked ? 'checked' : ''}
+                            onclick="toggleMissedDateSelection('${jsDate}', event)"
+                            title="勾选 ${safeDate} 参与多日合并复习"
+                            aria-label="勾选 ${safeDate} 参与多日合并复习"
+                            class="h-3.5 w-3.5 rounded accent-violet-500 cursor-pointer shrink-0"
+                        />
+                        <button type="button" data-date-nav="${safeDate}" onclick="jumpToMissedDate('${jsDate}')" ${isActive ? 'aria-current="true"' : ''} title="跳转到 ${safeDate}（待消灭 ${stats.pending} / 共 ${stats.total} 词）" class="missed-date-nav-btn${isActive ? ' is-active' : ''} flex-1 min-w-0 px-2.5 py-1.5 md:py-2 rounded-xl border text-left flex items-center justify-between gap-2 cursor-pointer">
+                            <span class="flex items-center gap-1.5 min-w-0">
+                                <span class="w-1.5 h-1.5 rounded-full shrink-0 ${stats.pending > 0 ? 'bg-rose-400' : 'bg-emerald-400'}"></span>
+                                <span class="font-mono text-xs font-semibold truncate">${safeDate}</span>
+                                ${relShort}
+                                ${searchMatchHint}
+                            </span>
+                            ${statusPill}
+                        </button>
+                    </div>
                 `;
             }).join('');
 
@@ -3017,9 +3366,16 @@
             cardEl.classList.add('missed-date-jump-highlight');
         }
 
-        function resetDateMissedWords(dateStr) {
+        async function resetDateMissedWords(dateStr) {
             if (!confirm(`确定要将 [${dateStr}] 的所有错词重置为“未攻克”状态吗？这将方便您从头再次进行该日期的强化循环练习。`)) {
                 return;
+            }
+            try {
+                await fetchApi(`/dictation/daily-missed/${encodeURIComponent(dateStr)}/reset`, {
+                    method: 'POST'
+                });
+            } catch (err) {
+                console.warn('Backend reset failed, updating local cache:', err);
             }
             const store = loadDailyMissedStore();
             if (store[dateStr] && Array.isArray(store[dateStr].words)) {
@@ -3034,10 +3390,18 @@
             }
         }
 
-        function deleteDateMissedWords(dateStr) {
-            if (!confirm(`确定要删除 [${dateStr}] 的每日错词归档记录吗？删除后此日期的错词集将从错词本中移除。`)) {
+        async function deleteDateMissedWords(dateStr) {
+            if (!confirm(`确定要删除 [${dateStr}] 的每日错词归档记录吗？删除后此日期的错词集将从错词本和后台数据库中移除。`)) {
                 return;
             }
+            try {
+                await fetchApi(`/dictation/daily-missed/${encodeURIComponent(dateStr)}`, {
+                    method: 'DELETE'
+                });
+            } catch (err) {
+                console.warn('Backend delete failed, updating local cache:', err);
+            }
+            selectedMissedDates.delete(dateStr);
             const store = loadDailyMissedStore();
             if (store[dateStr]) {
                 delete store[dateStr];
@@ -3198,12 +3562,22 @@
                 }
 
                 const tableHtml = isCollapsed ? '' : buildMissedWordTableHtml(dateStr, words);
+                const isDateChecked = selectedMissedDates.has(dateStr);
 
                 return `
                     <div id="missedDateCard-${safeDateAttr}" data-missed-date="${safeDateAttr}" class="missed-date-card${isCollapsed ? ' is-collapsed' : ''} rounded-2xl overflow-hidden shadow-md">
                         <!-- Date Card Header -->
                         <div class="p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 bg-white/[0.02]">
                             <div class="flex items-center gap-3">
+                                <input
+                                    type="checkbox"
+                                    data-missed-check="${safeDateAttr}"
+                                    ${isDateChecked ? 'checked' : ''}
+                                    onclick="toggleMissedDateSelection('${safeJsDate}', event)"
+                                    title="勾选 ${safeDateAttr} 参与多日合并复习"
+                                    aria-label="勾选 ${safeDateAttr} 参与多日合并复习"
+                                    class="h-4 w-4 rounded accent-violet-500 cursor-pointer shrink-0"
+                                />
                                 <div class="h-9 w-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-300 shrink-0">
                                     <i class="ph-bold ph-calendar-blank text-base"></i>
                                 </div>
@@ -3262,17 +3636,120 @@
 
             // Cache card elements once for fast O(log N) scroll-spy
             missedDateCardEls = Array.from(container.querySelectorAll('[data-missed-date]'));
+            updateMissedMultiSelectUI(store);
         }
 
         // -------------------------------------------------------------
         // Reinforcement Drill Session Controller
         // -------------------------------------------------------------
-        function startReinforceDrill(dateKey) {
-            const store = loadDailyMissedStore();
+        async function fetchFreshWordsForDates(dateKeys, scope = 'pending_or_all') {
+            let store = loadDailyMissedStore();
+            try {
+                const queryParam = Array.isArray(dateKeys) && dateKeys.length > 0
+                    ? `?dates=${encodeURIComponent(dateKeys.join(','))}`
+                    : '';
+                const res = await fetchApi(`/dictation/daily-missed${queryParam}`);
+                if (res && res.store) {
+                    // Merge fresh date entries into local cache without losing other dates
+                    const merged = { ...store, ...res.store };
+                    saveDailyMissedStore(merged);
+                    store = merged;
+                    updateMissedSyncBadge(true, '后台数据库已同步');
+                }
+            } catch (err) {
+                console.warn('Using cached daily missed words for drill:', err);
+            }
+
+            const seenIds = new Set();
+            const pendingWords = [];
+            const allWords = [];
+
+            dateKeys.forEach(d => {
+                const group = store[d];
+                if (!group || !Array.isArray(group.words)) return;
+                group.words.forEach(w => {
+                    const key = String(w.id);
+                    if (!seenIds.has(key)) {
+                        seenIds.add(key);
+                        allWords.push({ ...w, sourceDateStr: d });
+                        if (!w.mastered) {
+                            pendingWords.push({ ...w, sourceDateStr: d });
+                        }
+                    } else if (!w.mastered && !pendingWords.some(pw => String(pw.id) === key)) {
+                        pendingWords.push({ ...w, sourceDateStr: d });
+                    }
+                });
+            });
+
+            if (scope === 'all') return allWords;
+            return pendingWords.length > 0 ? pendingWords : allWords;
+        }
+
+        async function startDashboardSelectedDateDrill() {
+            const select = document.getElementById('dashboardMissedDateSelect');
+            const selectedDate = select?.value;
+            if (!selectedDate) {
+                openDailyMissedModal();
+                showToast('请先选择要复习错词的日期', 'info');
+                return;
+            }
+            await startReinforceDrill(selectedDate, 'pending_or_all');
+        }
+
+        async function startTargetDateReinforce() {
+            const inputDate = document.getElementById('missedTargetDateInput')?.value?.trim();
+            const selectDate = document.getElementById('missedTargetDateSelect')?.value?.trim();
+            const scope = document.getElementById('missedTargetScopeSelect')?.value || 'pending_or_all';
+            const targetDate = inputDate || selectDate;
+
+            if (!targetDate) {
+                showToast('请先选择一个具体日期', 'warning');
+                return;
+            }
+
+            const wordsToDrill = await fetchFreshWordsForDates([targetDate], scope);
+            if (wordsToDrill.length === 0) {
+                showToast(`[${targetDate}] 当天没有归档的错词记录，请换一个日期`, 'warning');
+                return;
+            }
+
+            const scopeTag = scope === 'all' ? '全量重练' : '错词循环强化';
+            startReinforceDrillWithWords(wordsToDrill, `${targetDate} ${scopeTag}`, targetDate, [targetDate]);
+        }
+
+        async function startSelectedDatesReinforce() {
+            const selectedArr = Array.from(selectedMissedDates).sort().reverse();
+            if (selectedArr.length === 0) {
+                showToast('请先勾选至少一个日期', 'warning');
+                return;
+            }
+            if (selectedArr.length === 1) {
+                const scope = document.getElementById('missedTargetScopeSelect')?.value || 'pending_or_all';
+                await startReinforceDrill(selectedArr[0], scope);
+                return;
+            }
+
+            const scope = document.getElementById('missedTargetScopeSelect')?.value || 'pending_or_all';
+            const wordsToDrill = await fetchFreshWordsForDates(selectedArr, scope);
+            if (wordsToDrill.length === 0) {
+                showToast('所选日期中没有可复习的错词', 'warning');
+                return;
+            }
+
+            const dateRangeLabel = selectedArr.length <= 2
+                ? selectedArr.join(' & ')
+                : `${selectedArr[selectedArr.length - 1]} 等 ${selectedArr.length} 天`;
+            startReinforceDrillWithWords(wordsToDrill, `${dateRangeLabel} 错词合并强化`, 'multi_dates', selectedArr);
+        }
+
+        async function startReinforceDrill(dateKey, scope = 'pending_or_all') {
             let wordsToDrill = [];
             let title = '';
+            let selectedDatesList = null;
 
             if (dateKey === 'all_pending') {
+                await loadDailyMissedFromBackend();
+                const store = loadDailyMissedStore();
                 const seenIds = new Set();
                 Object.values(store).forEach(group => {
                     (group.words || []).forEach(w => {
@@ -3288,17 +3765,17 @@
                 }
                 title = `全部未消灭错词循环强化`;
             } else {
-                const group = store[dateKey];
-                if (!group || !group.words || group.words.length === 0) {
-                    showToast('未找到该日期的错词记录', 'warning');
+                wordsToDrill = await fetchFreshWordsForDates([dateKey], scope);
+                if (wordsToDrill.length === 0) {
+                    showToast(`未找到 [${dateKey}] 的错词记录`, 'warning');
                     return;
                 }
-                const unmastered = group.words.filter(w => !w.mastered);
-                wordsToDrill = unmastered.length > 0 ? unmastered : [...group.words];
-                title = `${dateKey} 错词循环强化`;
+                const scopeTag = scope === 'all' ? '全量重练' : '错词循环强化';
+                title = `${dateKey} ${scopeTag}`;
+                selectedDatesList = [dateKey];
             }
 
-            startReinforceDrillWithWords(wordsToDrill, title, dateKey);
+            startReinforceDrillWithWords(wordsToDrill, title, dateKey, selectedDatesList);
         }
 
         function startSingleWordReinforce(dateStr, wordId) {
@@ -3307,10 +3784,10 @@
             if (!group || !Array.isArray(group.words)) return;
             const word = group.words.find(w => String(w.id) === String(wordId));
             if (!word) return;
-            startReinforceDrillWithWords([word], `[${word.thaiWord}] 单词循环突击`, dateStr);
+            startReinforceDrillWithWords([word], `[${word.thaiWord}] 单词循环突击`, dateStr, [dateStr]);
         }
 
-        function startReinforceDrillWithWords(words, title, dateSource = null) {
+        function startReinforceDrillWithWords(words, title, dateSource = null, selectedDates = null) {
             if (!words || words.length === 0) {
                 showToast('没有可强化的单词', 'warning');
                 return;
@@ -3335,6 +3812,7 @@
 
             reinforceState = {
                 targetDateStr: dateSource || 'custom',
+                selectedDates: Array.isArray(selectedDates) ? [...selectedDates] : null,
                 sessionTitle: title,
                 roundNum: 1,
                 roundInitialWords: [...sanitizedWords],
@@ -3387,14 +3865,20 @@
                 // Conquered!
                 reinforceState.roundPassedWords.push(word);
                 reinforceState.masteredSoFar.add(word.id);
-                markMissedWordMastered(word.id, reinforceState.targetDateStr, rating);
+                markMissedWordMastered(word.id, reinforceState.targetDateStr, rating, {
+                    dateStrs: reinforceState.selectedDates || null,
+                    persistToBackend: false // already persisted atomically by POST /dictation/review
+                });
                 const nextDays = sm2?.current?.interval || 1;
                 showToast(`攻克达标 (评分 ${rating})！下次排期: ${nextDays} 天后`, 'success');
             } else {
                 // Failed (< 3), repeat next round!
                 word.missCount = (word.missCount || 1) + 1;
                 reinforceState.roundFailedWords.push(word);
-                recordMissedWord(word, rating, reinforceState.targetDateStr === 'all_pending' ? null : reinforceState.targetDateStr);
+                const failDate = (reinforceState.targetDateStr && /^\d{4}-\d{2}-\d{2}$/.test(reinforceState.targetDateStr))
+                    ? reinforceState.targetDateStr
+                    : (word.sourceDateStr || null);
+                recordMissedWord(word, rating, failDate, { persistToBackend: false });
                 showToast(`评分 ${rating} (< 3 忘记)，本词将自动进入下一轮强化练习！`, 'warning');
             }
 
@@ -3540,6 +4024,7 @@
             loadAppStats();
             updateTodayResultBadge();
             updateMissedBadges();
+            loadDailyMissedFromBackend();
         }
 
         window.openDailyMissedModal = openDailyMissedModal;
@@ -3547,6 +4032,13 @@
         window.startReinforceDrill = startReinforceDrill;
         window.startReinforceDrillWithWords = startReinforceDrillWithWords;
         window.startSingleWordReinforce = startSingleWordReinforce;
+        window.startDashboardSelectedDateDrill = startDashboardSelectedDateDrill;
+        window.startTargetDateReinforce = startTargetDateReinforce;
+        window.startSelectedDatesReinforce = startSelectedDatesReinforce;
+        window.toggleMissedDateSelection = toggleMissedDateSelection;
+        window.clearSelectedMissedDates = clearSelectedMissedDates;
+        window.handleMissedTargetDateInputChange = handleMissedTargetDateInputChange;
+        window.handleMissedTargetDateSelectChange = handleMissedTargetDateSelectChange;
         window.continueNextReinforceRound = continueNextReinforceRound;
         window.syncHistoricalMissedFromLogs = syncHistoricalMissedFromLogs;
         window.setMissedFilter = setMissedFilter;
@@ -3563,11 +4055,18 @@
         // Initialize App
         window.addEventListener('DOMContentLoaded', async () => {
             updateTodayResultBadge();
-            syncHistoricalMissedFromLogs();
             updateMissedBadges();
+            refreshMissedDatePickerOptions();
+            await loadDailyMissedFromBackend({ mergeLocal: true });
             await loadAppStats();
             await loadCollections();
             setupKeyboardShortcuts();
+
+            // Update multi-select count when scope dropdown changes
+            const scopeSelect = document.getElementById('missedTargetScopeSelect');
+            if (scopeSelect) {
+                scopeSelect.addEventListener('change', () => updateMissedMultiSelectUI());
+            }
 
             // Initialize Timer & Settings
             try {
@@ -3598,6 +4097,7 @@
                     if (viewSelection && !viewSelection.classList.contains('hidden')) {
                         loadAppStats();
                         loadCollections();
+                        loadDailyMissedFromBackend();
                     }
                 }
             });
@@ -3608,6 +4108,7 @@
                 if (viewSelection && !viewSelection.classList.contains('hidden')) {
                     loadAppStats();
                     loadCollections();
+                    loadDailyMissedFromBackend();
                 }
             });
 
@@ -4305,16 +4806,24 @@
             const currentWord = activeQueue[currentIndex];
 
             try {
-                // Submit to backend API
+                // Submit to backend API (atomically persists SM-2 + daily missed words archive)
                 const shouldResetRound = currentSessionMode === 'collection' && Boolean(pendingCollectionRoundReset);
+                const reviewBody = {
+                    wordId: currentWord.id,
+                    rating: rating,
+                    collectionId: currentCollectionId,
+                    dateStr: getTodayDateStr(),
+                    ...(shouldResetRound ? { resetCollectionRound: true } : {})
+                };
+                if (currentSessionMode === 'reinforce_missed' && reinforceState) {
+                    reviewBody.reinforceMissed = {
+                        dateSource: reinforceState.targetDateStr,
+                        dateStrs: reinforceState.selectedDates || null
+                    };
+                }
                 const res = await fetchApi('/dictation/review', {
                     method: 'POST',
-                    body: JSON.stringify({
-                        wordId: currentWord.id,
-                        rating: rating,
-                        collectionId: currentCollectionId,
-                        ...(shouldResetRound ? { resetCollectionRound: true } : {})
-                    })
+                    body: JSON.stringify(reviewBody)
                 });
                 if (shouldResetRound) {
                     pendingCollectionRoundReset = false;
@@ -4491,6 +5000,7 @@
             loadAppStats();
             updateTodayResultBadge();
             updateMissedBadges();
+            loadDailyMissedFromBackend();
         }
 
         function retryMissedWords() {
@@ -4507,7 +5017,12 @@
 
         function restartCurrentSession() {
             if (currentSessionMode === 'reinforce_missed' && reinforceState && reinforceState.allInitialWords) {
-                startReinforceDrillWithWords(reinforceState.allInitialWords, reinforceState.sessionTitle, reinforceState.targetDateStr);
+                startReinforceDrillWithWords(
+                    reinforceState.allInitialWords,
+                    reinforceState.sessionTitle,
+                    reinforceState.targetDateStr,
+                    reinforceState.selectedDates
+                );
             } else if (currentSessionMode === 'example_review' && currentCollectionId) {
                 startExampleReviewSession(currentCollectionId);
             } else if (currentSessionMode === 'collection' && currentCollectionId) {
@@ -4881,13 +5396,14 @@
 
             exampleReviewState.isSubmitting = true;
             try {
-                // Submit to backend SM-2 review API so score updates word review schedule
+                // Submit to backend SM-2 review API so score updates word review schedule & daily missed archive
                 const res = await fetchApi('/dictation/review', {
                     method: 'POST',
                     body: JSON.stringify({
                         wordId: currentWord.id,
                         rating: rating,
-                        collectionId: currentCollectionId
+                        collectionId: currentCollectionId,
+                        dateStr: getTodayDateStr()
                     })
                 });
 

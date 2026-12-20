@@ -7243,10 +7243,262 @@ app.delete('/api/words/:id', authenticateDictationApi, async (req, res) => {
   }
 });
 
+const getServerLocalDateStr = (dateObj = new Date()) => {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const d = String(dateObj.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
+const isValidDateStr = (val) => /^\d{4}-\d{2}-\d{2}$/.test(String(val || '').trim());
+
+const normalizeDateStr = (val, fallback = null) => {
+  const trimmed = String(val || '').trim();
+  if (isValidDateStr(trimmed)) return trimmed;
+  return fallback || getServerLocalDateStr();
+};
+
+const upsertDailyMissedWord = async (wordData, dateStr, rating, nowIso = new Date().toISOString()) => {
+  if (!wordData || !wordData.id) return null;
+  const targetDate = normalizeDateStr(dateStr);
+  const wordId = String(wordData.id);
+  const numericRating = Math.max(0, Math.min(5, Math.round(Number(rating || 0))));
+
+  let dbWord = null;
+  if (!wordData.thai_word && !wordData.thaiWord) {
+    dbWord = await get(`SELECT * FROM dictation_words WHERE id = ?`, [wordId]);
+  }
+
+  const thaiWord = wordData.thai_word ?? wordData.thaiWord ?? dbWord?.thai_word ?? '';
+  const phonetic = wordData.phonetic ?? wordData.transliteration ?? dbWord?.phonetic ?? '';
+  const meaning = wordData.meaning ?? dbWord?.meaning ?? '';
+  const audioUrl = wordData.audio_url ?? wordData.audioUrl ?? dbWord?.audio_url ?? '';
+  const examplesJson = typeof wordData.examples_json === 'string'
+    ? wordData.examples_json
+    : JSON.stringify(Array.isArray(wordData.examples) ? wordData.examples : (dbWord?.examples_json ? JSON.parse(dbWord.examples_json || '[]') : []));
+
+  const existing = await get(
+    `SELECT * FROM dictation_daily_missed_words WHERE date_str = ? AND word_id = ?`,
+    [targetDate, wordId]
+  );
+
+  if (existing) {
+    await run(
+      `UPDATE dictation_daily_missed_words
+       SET thai_word = CASE WHEN ? != '' THEN ? ELSE thai_word END,
+           phonetic = CASE WHEN ? != '' THEN ? ELSE phonetic END,
+           meaning = CASE WHEN ? != '' THEN ? ELSE meaning END,
+           audio_url = CASE WHEN ? != '' THEN ? ELSE audio_url END,
+           examples_json = CASE WHEN ? != '[]' THEN ? ELSE examples_json END,
+           miss_count = miss_count + 1,
+           mastered = 0,
+           last_drill_score = ?,
+           last_missed_at = ?,
+           last_drill_at = ?,
+           updated_at = ?
+       WHERE date_str = ? AND word_id = ?`,
+      [
+        thaiWord, thaiWord,
+        phonetic, phonetic,
+        meaning, meaning,
+        audioUrl, audioUrl,
+        examplesJson, examplesJson,
+        numericRating, nowIso, nowIso, nowIso,
+        targetDate, wordId
+      ]
+    );
+  } else {
+    await run(
+      `INSERT INTO dictation_daily_missed_words (
+        date_str, word_id, thai_word, phonetic, meaning, audio_url, examples_json,
+        miss_count, mastered, last_drill_score, first_missed_at, last_missed_at, last_drill_at,
+        created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, 0, ?, ?, ?, ?, ?, ?)`,
+      [
+        targetDate, wordId, thaiWord, phonetic, meaning, audioUrl, examplesJson,
+        numericRating, nowIso, nowIso, nowIso, nowIso, nowIso
+      ]
+    );
+  }
+
+  return get(`SELECT * FROM dictation_daily_missed_words WHERE date_str = ? AND word_id = ?`, [targetDate, wordId]);
+};
+
+const markDailyMissedWordMastered = async (wordId, { dateStr = null, dateStrs = null, rating = 3, nowIso = new Date().toISOString() } = {}) => {
+  if (!wordId) return 0;
+  const numericRating = Math.max(0, Math.min(5, Math.round(Number(rating ?? 3))));
+  const cleanDates = Array.isArray(dateStrs)
+    ? [...new Set(dateStrs.map(d => String(d || '').trim()).filter(isValidDateStr))]
+    : [];
+
+  if (cleanDates.length > 0) {
+    const placeholders = cleanDates.map(() => '?').join(', ');
+    const res = await run(
+      `UPDATE dictation_daily_missed_words
+       SET mastered = 1, last_drill_score = ?, last_drill_at = ?, updated_at = ?
+       WHERE word_id = ? AND date_str IN (${placeholders})`,
+      [numericRating, nowIso, nowIso, String(wordId), ...cleanDates]
+    );
+    return res?.changes || 0;
+  }
+
+  if (dateStr && isValidDateStr(dateStr)) {
+    const res = await run(
+      `UPDATE dictation_daily_missed_words
+       SET mastered = 1, last_drill_score = ?, last_drill_at = ?, updated_at = ?
+       WHERE word_id = ? AND date_str = ?`,
+      [numericRating, nowIso, nowIso, String(wordId), dateStr]
+    );
+    return res?.changes || 0;
+  }
+
+  const res = await run(
+    `UPDATE dictation_daily_missed_words
+     SET mastered = 1, last_drill_score = ?, last_drill_at = ?, updated_at = ?
+     WHERE word_id = ?`,
+    [numericRating, nowIso, nowIso, String(wordId)]
+  );
+  return res?.changes || 0;
+};
+
+const fetchDailyMissedPayload = async ({ date = null, dates = null, status = 'all' } = {}) => {
+  const conditions = [];
+  const params = [];
+
+  if (date && isValidDateStr(date)) {
+    conditions.push(`m.date_str = ?`);
+    params.push(date);
+  } else if (Array.isArray(dates) && dates.length > 0) {
+    const validDates = [...new Set(dates.map(d => String(d || '').trim()).filter(isValidDateStr))];
+    if (validDates.length > 0) {
+      conditions.push(`m.date_str IN (${validDates.map(() => '?').join(', ')})`);
+      params.push(...validDates);
+    }
+  }
+
+  if (status === 'pending') {
+    conditions.push(`m.mastered = 0`);
+  } else if (status === 'mastered') {
+    conditions.push(`m.mastered = 1`);
+  }
+
+  const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+  const rows = await all(
+    `SELECT
+       m.*,
+       w.thai_word AS live_thai_word,
+       w.phonetic AS live_phonetic,
+       w.meaning AS live_meaning,
+       w.audio_url AS live_audio_url,
+       w.examples_json AS live_examples_json,
+       w.repetition AS live_repetition,
+       w.interval_days AS live_interval_days,
+       w.easiness_factor AS live_easiness_factor,
+       w.next_review_date AS live_next_review_date
+     FROM dictation_daily_missed_words m
+     LEFT JOIN dictation_words w ON w.id = m.word_id
+     ${whereClause}
+     ORDER BY m.date_str DESC, m.mastered ASC, m.last_missed_at DESC`,
+    params
+  );
+
+  const store = {};
+  let totalArchived = 0;
+  let totalMastered = 0;
+  let totalPending = 0;
+
+  for (const r of rows) {
+    const dateStr = r.date_str;
+    if (!store[dateStr]) {
+      store[dateStr] = {
+        dateStr,
+        createdAt: r.created_at || r.first_missed_at,
+        updatedAt: r.updated_at || r.last_missed_at,
+        words: []
+      };
+    }
+
+    let examples = [];
+    const rawExamples = (r.live_examples_json && r.live_examples_json !== '[]') ? r.live_examples_json : r.examples_json;
+    try {
+      examples = typeof rawExamples === 'string' ? JSON.parse(rawExamples) : (rawExamples || []);
+      if (!Array.isArray(examples)) examples = [];
+    } catch (e) {
+      examples = [];
+    }
+
+    const isMastered = Boolean(r.mastered);
+    totalArchived++;
+    if (isMastered) totalMastered++;
+    else totalPending++;
+
+    if (r.updated_at && (!store[dateStr].updatedAt || r.updated_at > store[dateStr].updatedAt)) {
+      store[dateStr].updatedAt = r.updated_at;
+    }
+
+    store[dateStr].words.push({
+      id: r.word_id,
+      thaiWord: r.live_thai_word || r.thai_word || '',
+      phonetic: r.live_phonetic || r.phonetic || '',
+      transliteration: r.live_phonetic || r.phonetic || '',
+      meaning: r.live_meaning || r.meaning || '',
+      audioUrl: r.live_audio_url || r.audio_url || '',
+      examples,
+      repetition: r.live_repetition != null ? Number(r.live_repetition) : 0,
+      interval: r.live_interval_days != null ? Number(r.live_interval_days) : 1,
+      intervalDays: r.live_interval_days != null ? Number(r.live_interval_days) : 1,
+      easinessFactor: r.live_easiness_factor != null ? Number(r.live_easiness_factor) : 2.5,
+      nextReviewDate: r.live_next_review_date || null,
+      firstMissedAt: r.first_missed_at,
+      lastMissedAt: r.last_missed_at,
+      missCount: Number(r.miss_count || 1),
+      mastered: isMastered,
+      lastDrillScore: r.last_drill_score != null ? Number(r.last_drill_score) : null,
+      lastDrillAt: r.last_drill_at || null
+    });
+  }
+
+  const dateKeys = Object.keys(store).sort().reverse();
+  const dateSummaries = dateKeys.map(dateStr => {
+    const words = store[dateStr].words;
+    const total = words.length;
+    const mastered = words.filter(w => w.mastered).length;
+    const pending = total - mastered;
+    return {
+      dateStr,
+      total,
+      mastered,
+      pending,
+      percent: total > 0 ? Math.round((mastered / total) * 100) : 100,
+      updatedAt: store[dateStr].updatedAt
+    };
+  });
+
+  return {
+    store,
+    dates: dateSummaries,
+    summary: {
+      totalDates: dateKeys.length,
+      totalArchived,
+      totalMastered,
+      totalPending,
+      percent: totalArchived > 0 ? Math.round((totalMastered / totalArchived) * 100) : 100
+    }
+  };
+};
+
 // 12. POST /api/dictation/review - Supervisor records dictation grading result & calculates SM-2
 app.post('/api/dictation/review', authenticateDictationApi, async (req, res) => {
   try {
-    const { wordId, rating, collectionId, resetCollectionRound } = req.body;
+    const {
+      wordId,
+      rating,
+      collectionId,
+      resetCollectionRound,
+      dateStr,
+      recordMissed,
+      reinforceMissed
+    } = req.body;
     if (!wordId) {
       return res.status(400).json({ error: 'wordId is required' });
     }
@@ -7310,6 +7562,45 @@ app.post('/api/dictation/review', authenticateDictationApi, async (req, res) => 
     );
 
     const updatedWord = await get(`SELECT * FROM dictation_words WHERE id = ?`, [wordId]);
+
+    // Persist daily missed words archive in SQLite automatically
+    const targetDateStr = normalizeDateStr(dateStr);
+    if (reinforceMissed && typeof reinforceMissed === 'object') {
+      const rDateSource = reinforceMissed.dateSource || null;
+      const rDateStrs = Array.isArray(reinforceMissed.dateStrs) ? reinforceMissed.dateStrs : null;
+      if (numericRating >= 3) {
+        await markDailyMissedWordMastered(wordId, {
+          dateStr: isValidDateStr(rDateSource) ? rDateSource : null,
+          dateStrs: rDateStrs,
+          rating: numericRating,
+          nowIso
+        });
+      } else {
+        if (isValidDateStr(rDateSource)) {
+          await upsertDailyMissedWord(updatedWord, rDateSource, numericRating, nowIso);
+        } else if (rDateStrs && rDateStrs.length > 0) {
+          const validDates = [...new Set(rDateStrs.filter(isValidDateStr))];
+          const existingRows = validDates.length > 0
+            ? await all(
+                `SELECT date_str FROM dictation_daily_missed_words WHERE word_id = ? AND date_str IN (${validDates.map(() => '?').join(', ')})`,
+                [wordId, ...validDates]
+              )
+            : [];
+          if (existingRows.length > 0) {
+            for (const er of existingRows) {
+              await upsertDailyMissedWord(updatedWord, er.date_str, numericRating, nowIso);
+            }
+          } else {
+            await upsertDailyMissedWord(updatedWord, targetDateStr, numericRating, nowIso);
+          }
+        } else {
+          await upsertDailyMissedWord(updatedWord, targetDateStr, numericRating, nowIso);
+        }
+      }
+    } else if (numericRating < 3 && recordMissed !== false) {
+      await upsertDailyMissedWord(updatedWord, targetDateStr, numericRating, nowIso);
+    }
+
     const colRows = await all(`SELECT collection_id FROM dictation_collection_words WHERE word_id = ?`, [wordId]);
     const collectionProgress = collectionId ? await getCollectionProgressStats(collectionId) : null;
 
@@ -7415,17 +7706,34 @@ app.get('/api/dictation/queue', authenticateDictationApi, async (req, res) => {
       };
     } else if (type === 'smart_due') {
       // Global SM-2 scheduling across all words in the vocabulary bank
+      // Priority tiers:
+      //   0: Previously reviewed & failed (reset to repetition = 0) — highest priority
+      //   1: Previously reviewed & due (repetition > 0) — ensure reviewed words are reinforced first
+      //   2: Brand-new never-reviewed words — shown only after all due reviewed words are cleared
+      const smartDueOrderBy = `
+        CASE
+          WHEN w.repetition = 0 AND EXISTS (SELECT 1 FROM dictation_review_logs l WHERE l.word_id = w.id) THEN 0
+          WHEN w.repetition > 0 THEN 1
+          ELSE 2
+        END ASC,
+        datetime(w.next_review_date) ASC,
+        w.easiness_factor ASC,
+        w.repetition ASC,
+        datetime(w.created_at) ASC
+      `;
       rows = await all(
-        `SELECT * FROM dictation_words
-         WHERE datetime(next_review_date) <= datetime('now')
-         ORDER BY datetime(next_review_date) ASC, repetition ASC
+        `SELECT w.* FROM dictation_words w
+         WHERE datetime(w.next_review_date) <= datetime('now')
+         ORDER BY ${smartDueOrderBy}
          LIMIT ?`,
         [parsedLimit]
       );
-      // If smart_due queue is empty, fallback to words with earliest next_review_date
+      // If smart_due queue is empty, fallback to words with highest priority and earliest next_review_date
       if (rows.length === 0) {
         rows = await all(
-          `SELECT * FROM dictation_words ORDER BY datetime(next_review_date) ASC, repetition ASC LIMIT ?`,
+          `SELECT w.* FROM dictation_words w
+           ORDER BY ${smartDueOrderBy}
+           LIMIT ?`,
           [parsedLimit]
         );
       }
@@ -7733,6 +8041,299 @@ app.post('/api/dictation/batch-import', authenticateDictationApi, async (req, re
     });
   } catch (err) {
     console.error('Failed to batch import dictation words:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 16. GET /api/dictation/daily-missed - Get daily missed words archive (supports optional ?date=YYYY-MM-DD, ?dates=..., ?status=all|pending|mastered)
+app.get('/api/dictation/daily-missed', authenticateDictationApi, async (req, res) => {
+  try {
+    const { date, dates, status = 'all' } = req.query;
+    const dateList = dates ? String(dates).split(',').map(s => s.trim()).filter(Boolean) : null;
+    const payload = await fetchDailyMissedPayload({
+      date: date ? String(date).trim() : null,
+      dates: dateList,
+      status: ['all', 'pending', 'mastered'].includes(String(status)) ? String(status) : 'all'
+    });
+    res.json({
+      success: true,
+      ...payload
+    });
+  } catch (err) {
+    console.error('Failed to fetch daily missed words:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 17. POST /api/dictation/daily-missed/record - Record or increment a missed word for a specific date
+app.post('/api/dictation/daily-missed/record', authenticateDictationApi, async (req, res) => {
+  try {
+    const { word, wordId, rating = 0, dateStr } = req.body;
+    const effectiveWord = word && typeof word === 'object' ? { ...word, id: word.id || wordId } : { id: wordId };
+    if (!effectiveWord.id) {
+      return res.status(400).json({ error: 'wordId (or word.id) is required' });
+    }
+    const saved = await upsertDailyMissedWord(effectiveWord, dateStr, rating);
+    res.json({
+      success: true,
+      dateStr: saved?.date_str || normalizeDateStr(dateStr),
+      record: saved
+    });
+  } catch (err) {
+    console.error('Failed to record daily missed word:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 18. POST /api/dictation/daily-missed/mastered - Mark a missed word as mastered on one, multiple, or all dates
+app.post('/api/dictation/daily-missed/mastered', authenticateDictationApi, async (req, res) => {
+  try {
+    const { wordId, dateStr, dateStrs, dateSource, rating = 3 } = req.body;
+    if (!wordId) {
+      return res.status(400).json({ error: 'wordId is required' });
+    }
+    const resolvedDate = isValidDateStr(dateStr) ? dateStr : (isValidDateStr(dateSource) ? dateSource : null);
+    const updatedCount = await markDailyMissedWordMastered(wordId, {
+      dateStr: resolvedDate,
+      dateStrs: Array.isArray(dateStrs) ? dateStrs : null,
+      rating
+    });
+    res.json({
+      success: true,
+      updatedCount
+    });
+  } catch (err) {
+    console.error('Failed to mark daily missed word mastered:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 19. POST /api/dictation/daily-missed/bulk-sync - Merge legacy browser localStorage missed words into backend SQLite
+app.post('/api/dictation/daily-missed/bulk-sync', authenticateDictationApi, async (req, res) => {
+  try {
+    const clientStore = req.body?.store;
+    if (!clientStore || typeof clientStore !== 'object' || Array.isArray(clientStore)) {
+      return res.status(400).json({ error: 'store object is required' });
+    }
+
+    let inserted = 0;
+    let merged = 0;
+    const nowIso = new Date().toISOString();
+
+    for (const [dateKey, group] of Object.entries(clientStore)) {
+      if (!isValidDateStr(dateKey) || !group || !Array.isArray(group.words)) continue;
+      for (const w of group.words) {
+        if (!w || !w.id) continue;
+        const wordId = String(w.id);
+        const existing = await get(
+          `SELECT * FROM dictation_daily_missed_words WHERE date_str = ? AND word_id = ?`,
+          [dateKey, wordId]
+        );
+
+        const missCount = Math.max(1, parseInt(w.missCount, 10) || 1);
+        const mastered = w.mastered ? 1 : 0;
+        const lastDrillScore = w.lastDrillScore != null ? Number(w.lastDrillScore) : null;
+        const firstMissedAt = w.firstMissedAt || group.createdAt || nowIso;
+        const lastMissedAt = w.lastMissedAt || group.updatedAt || nowIso;
+        const lastDrillAt = w.lastDrillAt || lastMissedAt;
+        const examplesJson = JSON.stringify(Array.isArray(w.examples) ? w.examples : []);
+
+        if (!existing) {
+          await run(
+            `INSERT INTO dictation_daily_missed_words (
+              date_str, word_id, thai_word, phonetic, meaning, audio_url, examples_json,
+              miss_count, mastered, last_drill_score, first_missed_at, last_missed_at, last_drill_at,
+              created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              dateKey,
+              wordId,
+              w.thaiWord || '',
+              w.phonetic || w.transliteration || '',
+              w.meaning || '',
+              w.audioUrl || '',
+              examplesJson,
+              missCount,
+              mastered,
+              lastDrillScore,
+              firstMissedAt,
+              lastMissedAt,
+              lastDrillAt,
+              firstMissedAt,
+              nowIso
+            ]
+          );
+          inserted++;
+        } else {
+          // Non-destructive merge: keep higher miss_count and latest drill outcome by timestamp
+          const mergedMissCount = Math.max(Number(existing.miss_count || 1), missCount);
+          const clientDrillNewer = lastDrillAt && (!existing.last_drill_at || String(lastDrillAt) > String(existing.last_drill_at));
+          const nextMastered = clientDrillNewer ? mastered : (existing.mastered || mastered ? (existing.mastered ? 1 : mastered) : 0);
+          const nextDrillScore = clientDrillNewer ? lastDrillScore : (existing.last_drill_score ?? lastDrillScore);
+          const nextDrillAt = clientDrillNewer ? lastDrillAt : (existing.last_drill_at || lastDrillAt);
+          const nextLastMissedAt = lastMissedAt && (!existing.last_missed_at || String(lastMissedAt) > String(existing.last_missed_at))
+            ? lastMissedAt
+            : existing.last_missed_at;
+          const nextFirstMissedAt = firstMissedAt && (!existing.first_missed_at || String(firstMissedAt) < String(existing.first_missed_at))
+            ? firstMissedAt
+            : existing.first_missed_at;
+
+          await run(
+            `UPDATE dictation_daily_missed_words
+             SET miss_count = ?,
+                 mastered = ?,
+                 last_drill_score = ?,
+                 first_missed_at = ?,
+                 last_missed_at = ?,
+                 last_drill_at = ?,
+                 updated_at = ?
+             WHERE date_str = ? AND word_id = ?`,
+            [
+              mergedMissCount,
+              nextMastered,
+              nextDrillScore,
+              nextFirstMissedAt,
+              nextLastMissedAt,
+              nextDrillAt,
+              nowIso,
+              dateKey,
+              wordId
+            ]
+          );
+          merged++;
+        }
+      }
+    }
+
+    const payload = await fetchDailyMissedPayload();
+    res.json({
+      success: true,
+      inserted,
+      merged,
+      ...payload
+    });
+  } catch (err) {
+    console.error('Failed to bulk sync daily missed words:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 20. POST /api/dictation/daily-missed/sync-logs - Backfill missing entries from dictation_review_logs (rating < 3)
+app.post('/api/dictation/daily-missed/sync-logs', authenticateDictationApi, async (req, res) => {
+  try {
+    const beforeRow = await get(`SELECT COUNT(*) as count FROM dictation_daily_missed_words`);
+    const beforeCount = beforeRow?.count || 0;
+
+    await run(`
+      INSERT OR IGNORE INTO dictation_daily_missed_words (
+        date_str, word_id, thai_word, phonetic, meaning, audio_url, examples_json,
+        miss_count, mastered, last_drill_score, first_missed_at, last_missed_at, last_drill_at,
+        created_at, updated_at
+      )
+      SELECT
+        m.date_str,
+        m.word_id,
+        COALESCE(w.thai_word, ''),
+        COALESCE(w.phonetic, ''),
+        COALESCE(w.meaning, ''),
+        COALESCE(w.audio_url, ''),
+        COALESCE(w.examples_json, '[]'),
+        m.miss_count,
+        CASE WHEN EXISTS (
+          SELECT 1 FROM dictation_review_logs l2
+          WHERE l2.word_id = m.word_id AND l2.rating >= 3 AND l2.reviewed_at > m.last_missed_at
+        ) THEN 1 ELSE 0 END,
+        COALESCE(
+          (SELECT l2.rating FROM dictation_review_logs l2
+           WHERE l2.word_id = m.word_id AND l2.reviewed_at >= m.last_missed_at
+           ORDER BY l2.reviewed_at DESC, l2.id DESC LIMIT 1),
+          m.last_missed_rating
+        ),
+        m.first_missed_at,
+        m.last_missed_at,
+        COALESCE(
+          (SELECT l2.reviewed_at FROM dictation_review_logs l2
+           WHERE l2.word_id = m.word_id AND l2.reviewed_at >= m.last_missed_at
+           ORDER BY l2.reviewed_at DESC, l2.id DESC LIMIT 1),
+          m.last_missed_at
+        ),
+        m.first_missed_at,
+        m.last_missed_at
+      FROM (
+        SELECT
+          date(l.reviewed_at, 'localtime') as date_str,
+          l.word_id,
+          COUNT(*) as miss_count,
+          MIN(l.reviewed_at) as first_missed_at,
+          MAX(l.reviewed_at) as last_missed_at,
+          MIN(l.rating) as last_missed_rating
+        FROM dictation_review_logs l
+        WHERE l.rating < 3
+        GROUP BY date(l.reviewed_at, 'localtime'), l.word_id
+      ) m
+      LEFT JOIN dictation_words w ON w.id = m.word_id
+      WHERE m.date_str IS NOT NULL AND m.word_id IS NOT NULL
+    `);
+
+    const afterRow = await get(`SELECT COUNT(*) as count FROM dictation_daily_missed_words`);
+    const afterCount = afterRow?.count || 0;
+    const newlyAdded = Math.max(0, afterCount - beforeCount);
+    const payload = await fetchDailyMissedPayload();
+
+    res.json({
+      success: true,
+      newlyAdded,
+      ...payload
+    });
+  } catch (err) {
+    console.error('Failed to sync daily missed words from review logs:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 21. POST /api/dictation/daily-missed/:dateStr/reset - Reset all words on a date to unmastered
+app.post('/api/dictation/daily-missed/:dateStr/reset', authenticateDictationApi, async (req, res) => {
+  try {
+    const { dateStr } = req.params;
+    if (!isValidDateStr(dateStr)) {
+      return res.status(400).json({ error: 'Invalid dateStr format (expected YYYY-MM-DD)' });
+    }
+    const nowIso = new Date().toISOString();
+    const result = await run(
+      `UPDATE dictation_daily_missed_words
+       SET mastered = 0, last_drill_score = NULL, updated_at = ?
+       WHERE date_str = ?`,
+      [nowIso, dateStr]
+    );
+    res.json({
+      success: true,
+      dateStr,
+      resetCount: result?.changes || 0
+    });
+  } catch (err) {
+    console.error('Failed to reset daily missed words:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 22. DELETE /api/dictation/daily-missed/:dateStr - Delete a date's missed archive
+app.delete('/api/dictation/daily-missed/:dateStr', authenticateDictationApi, async (req, res) => {
+  try {
+    const { dateStr } = req.params;
+    if (!isValidDateStr(dateStr)) {
+      return res.status(400).json({ error: 'Invalid dateStr format (expected YYYY-MM-DD)' });
+    }
+    const result = await run(
+      `DELETE FROM dictation_daily_missed_words WHERE date_str = ?`,
+      [dateStr]
+    );
+    res.json({
+      success: true,
+      dateStr,
+      deletedCount: result?.changes || 0
+    });
+  } catch (err) {
+    console.error('Failed to delete daily missed words:', err);
     res.status(500).json({ error: err.message });
   }
 });

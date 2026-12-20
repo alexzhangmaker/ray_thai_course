@@ -3169,6 +3169,102 @@ export const initDb = async () => {
     )
   `);
 
+  await run(`
+    CREATE INDEX IF NOT EXISTS idx_dictation_review_logs_word_id
+    ON dictation_review_logs(word_id)
+  `);
+
+  await run(`
+    CREATE TABLE IF NOT EXISTS dictation_daily_missed_words (
+      date_str TEXT NOT NULL,
+      word_id TEXT NOT NULL,
+      thai_word TEXT NOT NULL DEFAULT '',
+      phonetic TEXT DEFAULT '',
+      meaning TEXT DEFAULT '',
+      audio_url TEXT DEFAULT '',
+      examples_json TEXT NOT NULL DEFAULT '[]',
+      miss_count INTEGER NOT NULL DEFAULT 1,
+      mastered INTEGER NOT NULL DEFAULT 0,
+      last_drill_score INTEGER DEFAULT NULL,
+      first_missed_at TEXT NOT NULL,
+      last_missed_at TEXT NOT NULL,
+      last_drill_at TEXT DEFAULT NULL,
+      created_at TEXT DEFAULT (datetime('now', 'localtime')),
+      updated_at TEXT DEFAULT (datetime('now', 'localtime')),
+      PRIMARY KEY (date_str, word_id)
+    )
+  `);
+
+  await run(`
+    CREATE INDEX IF NOT EXISTS idx_dictation_daily_missed_date
+    ON dictation_daily_missed_words(date_str DESC)
+  `);
+
+  await run(`
+    CREATE INDEX IF NOT EXISTS idx_dictation_daily_missed_word
+    ON dictation_daily_missed_words(word_id)
+  `);
+
+  await run(`
+    CREATE INDEX IF NOT EXISTS idx_dictation_daily_missed_mastered
+    ON dictation_daily_missed_words(mastered)
+  `);
+
+  // One-time backfill of daily missed words from historical dictation_review_logs when table is empty
+  const existingMissedCount = await get(`SELECT COUNT(*) as count FROM dictation_daily_missed_words`);
+  if (existingMissedCount && existingMissedCount.count === 0) {
+    await run(`
+      INSERT OR IGNORE INTO dictation_daily_missed_words (
+        date_str, word_id, thai_word, phonetic, meaning, audio_url, examples_json,
+        miss_count, mastered, last_drill_score, first_missed_at, last_missed_at, last_drill_at,
+        created_at, updated_at
+      )
+      SELECT
+        m.date_str,
+        m.word_id,
+        COALESCE(w.thai_word, ''),
+        COALESCE(w.phonetic, ''),
+        COALESCE(w.meaning, ''),
+        COALESCE(w.audio_url, ''),
+        COALESCE(w.examples_json, '[]'),
+        m.miss_count,
+        CASE WHEN EXISTS (
+          SELECT 1 FROM dictation_review_logs l2
+          WHERE l2.word_id = m.word_id AND l2.rating >= 3 AND l2.reviewed_at > m.last_missed_at
+        ) THEN 1 ELSE 0 END,
+        COALESCE(
+          (SELECT l2.rating FROM dictation_review_logs l2
+           WHERE l2.word_id = m.word_id AND l2.reviewed_at >= m.last_missed_at
+           ORDER BY l2.reviewed_at DESC, l2.id DESC LIMIT 1),
+          m.last_missed_rating
+        ),
+        m.first_missed_at,
+        m.last_missed_at,
+        COALESCE(
+          (SELECT l2.reviewed_at FROM dictation_review_logs l2
+           WHERE l2.word_id = m.word_id AND l2.reviewed_at >= m.last_missed_at
+           ORDER BY l2.reviewed_at DESC, l2.id DESC LIMIT 1),
+          m.last_missed_at
+        ),
+        m.first_missed_at,
+        m.last_missed_at
+      FROM (
+        SELECT
+          date(l.reviewed_at, 'localtime') as date_str,
+          l.word_id,
+          COUNT(*) as miss_count,
+          MIN(l.reviewed_at) as first_missed_at,
+          MAX(l.reviewed_at) as last_missed_at,
+          MIN(l.rating) as last_missed_rating
+        FROM dictation_review_logs l
+        WHERE l.rating < 3
+        GROUP BY date(l.reviewed_at, 'localtime'), l.word_id
+      ) m
+      LEFT JOIN dictation_words w ON w.id = m.word_id
+      WHERE m.date_str IS NOT NULL AND m.word_id IS NOT NULL
+    `);
+  }
+
   // Seed default collections & words if table is empty
   const existingColCount = await get(`SELECT COUNT(*) as count FROM dictation_collections`);
   if (existingColCount && existingColCount.count === 0) {
