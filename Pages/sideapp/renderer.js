@@ -543,12 +543,12 @@
 
     renderExamplesHtml(examples) {
       if (!examples || !Array.isArray(examples) || examples.length === 0) {
-        return `<div class="p-3 rounded-xl bg-white/5 text-xs text-slate-400 text-center">该词暂无例句</div>`;
+        return `<div class="p-3.5 rounded-xl bg-white/5 text-sm text-slate-400 text-center">该词暂无例句</div>`;
       }
       return examples.map(ex => `
-        <div class="p-3 rounded-xl bg-white/5 border border-white/5 space-y-1">
-          <div class="font-thai text-sm text-violet-200 font-medium">${ex.thai || ''}</div>
-          <div class="text-xs text-slate-300">${ex.translation || ''}</div>
+        <div class="p-3.5 sm:p-4 rounded-xl bg-white/5 border border-white/10 space-y-1.5">
+          <div class="font-thai text-lg sm:text-2xl text-violet-100 font-semibold leading-relaxed tracking-wide">${ex.thai || ''}</div>
+          <div class="text-sm sm:text-base text-slate-300 leading-relaxed">${ex.translation || ''}</div>
         </div>
       `).join('');
     }
