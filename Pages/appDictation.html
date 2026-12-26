@@ -277,11 +277,58 @@
             color: #fda4af;
             border: 1px solid rgba(244, 63, 94, 0.3);
         }
+
+        /* ==================== App Left Navigation Sidebar Styles ==================== */
+        .app-nav-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 12px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: #cbd5e1;
+            font-size: 16px;
+            line-height: 1.4;
+            font-weight: 500;
+            text-align: left;
+            transition: all 0.18s ease;
+            cursor: pointer;
+        }
+        .app-nav-item:hover {
+            background: rgba(255, 255, 255, 0.06);
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+        .app-nav-item.is-active {
+            background: linear-gradient(90deg, rgba(139, 92, 246, 0.26) 0%, rgba(192, 38, 211, 0.14) 100%);
+            border-color: rgba(139, 92, 246, 0.5);
+            color: #ffffff;
+            font-weight: 600;
+            box-shadow: 0 4px 16px -4px rgba(139, 92, 246, 0.32);
+        }
+
+        .app-col-nav-item {
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            background: rgba(255, 255, 255, 0.02);
+            transition: all 0.18s ease;
+        }
+        .app-col-nav-item:hover {
+            background: rgba(139, 92, 246, 0.12);
+            border-color: rgba(139, 92, 246, 0.35);
+        }
+        .app-col-nav-item.is-active {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.26) 0%, rgba(56, 189, 248, 0.12) 100%);
+            border-color: rgba(167, 139, 250, 0.65);
+            box-shadow: 0 4px 16px -6px rgba(139, 92, 246, 0.45);
+        }
     </style>
     <!-- Timer Styles -->
     <link rel="stylesheet" href="./js/timer/timer.css">
 </head>
-<body class="flex flex-col min-h-screen">
+<body class="flex flex-col min-h-screen lg:h-screen lg:overflow-hidden">
 
     <!-- Single Instance Warning Banner (检测到多个标签页时显示) -->
     <div id="singleInstanceWarningBanner" class="hidden shrink-0 z-50 bg-amber-500 text-white px-4 sm:px-6 py-2 shadow-md flex items-center justify-between text-xs font-medium font-sans">
@@ -295,21 +342,24 @@
     </div>
 
     <!-- Top Navigation Bar -->
-    <header class="glass-panel sticky top-0 z-30 border-b border-white/10 px-4 sm:px-6 py-3.5 flex items-center justify-between">
-        <div class="flex items-center gap-3">
-            <button type="button" id="btnHeaderBackHome" onclick="handleHeaderBackToHome()" title="返回听写助手初始主界面" aria-label="返回听写助手初始主界面" class="h-9 w-9 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-slate-300 hover:text-white transition cursor-pointer">
+    <header class="glass-panel shrink-0 sticky top-0 z-30 border-b border-white/10 px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <button type="button" id="btnToggleMobileSidebar" onclick="toggleMobileSidebar()" title="展开/收起左侧导航栏" aria-label="展开或收起左侧导航栏" class="lg:hidden h-9 w-9 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-slate-300 hover:text-white transition cursor-pointer shrink-0">
+                <i class="ph-bold ph-list text-lg"></i>
+            </button>
+            <button type="button" id="btnHeaderBackHome" onclick="handleHeaderBackToHome()" title="返回听写助手统计总览" aria-label="返回听写助手统计总览" class="h-9 w-9 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-slate-300 hover:text-white transition cursor-pointer shrink-0">
                 <i class="ph-bold ph-arrow-left text-lg"></i>
             </button>
-            <div class="flex items-center gap-2.5">
-                <div class="h-9 w-9 rounded-xl bg-gradient-to-tr from-violet-600 to-fuchsia-600 flex items-center justify-center shadow-lg shadow-violet-500/25">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="h-9 w-9 rounded-xl bg-gradient-to-tr from-violet-600 to-fuchsia-600 flex items-center justify-center shadow-lg shadow-violet-500/25 shrink-0">
                     <i class="ph-fill ph-headphones text-white text-lg"></i>
                 </div>
-                <div>
-                    <h1 class="text-base font-bold tracking-tight text-white leading-tight flex items-center gap-2">
+                <div class="min-w-0">
+                    <h1 class="text-base font-bold tracking-tight text-white leading-tight flex items-center gap-2 truncate">
                         泰语听写助手
-                        <span class="text-[10px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-300 border border-violet-500/30">SM-2 间隔复习</span>
+                        <span class="hidden sm:inline-block text-[10px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-300 border border-violet-500/30">SM-2 间隔复习</span>
                     </h1>
-                    <p class="text-xs text-slate-400">纸上默写 · 导师评测 · 艾宾浩斯智能排期</p>
+                    <p class="text-xs text-slate-400 truncate hidden sm:block">纸上默写 · 导师评测 · 艾宾浩斯智能排期</p>
                 </div>
             </div>
         </div>
@@ -361,237 +411,440 @@
         </div>
     </header>
 
-    <!-- Main Container -->
-    <main class="flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6 flex flex-col justify-center">
+    <!-- Workspace: Left Navigation Sidebar + Center Interactive Area -->
+    <div class="flex-1 flex min-h-0 overflow-hidden relative">
+
+        <!-- Mobile Sidebar Backdrop -->
+        <div id="appSidebarBackdrop" onclick="closeMobileSidebar()" class="fixed inset-0 z-30 bg-black/65 backdrop-blur-sm hidden lg:hidden"></div>
 
         <!-- ================================================================= -->
-        <!-- VIEW 1: MODE SELECTION & DASHBOARD (Default when session inactive) -->
+        <!-- LEFT NAVIGATION SIDEBAR: Function Menus + Vocabulary Collections  -->
         <!-- ================================================================= -->
-        <div id="viewSelection" class="space-y-6">
-            <!-- Hero Stats Card -->
-            <div class="glass-panel rounded-3xl p-6 sm:p-8 relative overflow-hidden shadow-2xl border border-white/10">
-                <div class="absolute -right-16 -top-16 w-64 h-64 bg-violet-500/10 rounded-full blur-3xl pointer-events-none"></div>
-                <div class="absolute -left-16 -bottom-16 w-64 h-64 bg-fuchsia-500/10 rounded-full blur-3xl pointer-events-none"></div>
-
-                <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                    <div class="space-y-2 max-w-xl">
-                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/15 border border-violet-500/30 text-xs text-violet-300 font-medium">
-                            <i class="ph-fill ph-sparkle text-violet-400"></i>
-                            智能听写评测工作流
-                        </div>
-                        <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                            听音写纸上 · 导师把关评分
-                        </h2>
-                        <p class="text-sm text-slate-300 leading-relaxed">
-                            专为泰语拼写设计的听写助手：系统负责纯正发音播放，学生在实体纸张上书写拼写；完成后翻开答案比对，导师轻点评价，SM-2 算法即可自适应算出下一次黄金复习时间。
-                        </p>
-                    </div>
-
-                    <!-- Quick Stats Badges -->
-                    <div class="grid grid-cols-3 gap-3 shrink-0">
-                        <div class="glass-card rounded-2xl p-3.5 text-center">
-                            <div id="statDueCount" class="text-2xl sm:text-3xl font-black text-amber-400">--</div>
-                            <div class="text-[11px] text-slate-400 mt-0.5">今日待复习</div>
-                        </div>
-                        <div class="glass-card rounded-2xl p-3.5 text-center">
-                            <div id="statTotalWords" class="text-2xl sm:text-3xl font-black text-violet-300">--</div>
-                            <div class="text-[11px] text-slate-400 mt-0.5">词库总词数</div>
-                        </div>
-                        <div class="glass-card rounded-2xl p-3.5 text-center">
-                            <div id="statMasteredCount" class="text-2xl sm:text-3xl font-black text-emerald-400">--</div>
-                            <div class="text-[11px] text-slate-400 mt-0.5">已牢记熟练</div>
-                        </div>
-                    </div>
-                </div>
+        <aside id="appLeftSidebar" aria-label="听写导航栏" class="fixed lg:static inset-y-0 left-0 z-40 w-72 xl:w-80 shrink-0 border-r border-white/10 bg-[#0d0a1a]/95 lg:bg-slate-950/35 backdrop-blur-xl flex flex-col min-h-0 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out">
+            <!-- Mobile Sidebar Drawer Header -->
+            <div class="lg:hidden px-4 py-3 border-b border-white/10 flex items-center justify-between shrink-0 bg-white/[0.02]">
+                <span class="text-xs font-bold text-white flex items-center gap-2">
+                    <i class="ph-bold ph-compass text-violet-400 text-sm"></i>
+                    <span>听写导航菜单</span>
+                </span>
+                <button type="button" onclick="closeMobileSidebar()" class="h-7 w-7 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white flex items-center justify-center transition">
+                    <i class="ph-bold ph-x text-sm"></i>
+                </button>
             </div>
 
-            <!-- Mode Selection Cards Grid -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 sm:gap-6">
-                <!-- Mode 1: Smart Review (Due Today) -->
-                <div class="glass-card rounded-3xl p-6 flex flex-col justify-between relative overflow-hidden group border border-white/10 hover:border-amber-500/50 transition">
-                    <div class="space-y-4">
-                        <div class="h-12 w-12 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center text-2xl shadow-lg shadow-amber-500/10">
-                            <i class="ph-fill ph-hourglass-high"></i>
-                        </div>
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <h3 class="text-lg font-bold text-white">今日智能复习</h3>
-                                <span id="badgeDueCount" class="px-2 py-0.5 text-xs rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold">0 词</span>
-                            </div>
-                            <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
-                                基于全局 SM-2 记忆算法排期，按「错词重练 → 已复习到期词 → 未复习新词」顺序，优先保证已复习词汇得到巩固。
-                            </p>
-                        </div>
-                    </div>
-                    <div class="pt-6">
-                        <button onclick="startDictationSession('smart_due')" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold text-sm shadow-lg shadow-amber-500/25 flex items-center justify-center gap-2 transition transform active:scale-95">
-                            <i class="ph-bold ph-play"></i>
-                            开始智能复习
-                        </button>
-                    </div>
+            <!-- Block 1: Function Menu Entries -->
+            <div class="p-3 border-b border-white/10 shrink-0 space-y-1">
+                <div class="px-2.5 pb-1 flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">功能菜单</span>
                 </div>
 
-                <!-- Mode 2: Today's Dictation Results (今日听写结果) -->
-                <div onclick="openTodayResultsModal()" class="glass-card rounded-3xl p-6 flex flex-col justify-between relative overflow-hidden group border border-white/10 hover:border-emerald-500/50 cursor-pointer transition">
-                    <div class="space-y-4">
-                        <div class="h-12 w-12 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center text-2xl shadow-lg shadow-emerald-500/10">
-                            <i class="ph-fill ph-chart-line-up"></i>
-                        </div>
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <h3 class="text-lg font-bold text-white">今日听写结果</h3>
-                                <span id="badgeTodayResultCount" class="px-2 py-0.5 text-xs rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">0 词</span>
-                            </div>
-                            <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
-                                查看今日复习与新练习词条的进展，含上次时间、今日评级、下次排期与调度算法参数。
-                            </p>
-                        </div>
-                    </div>
-                    <div class="pt-6">
-                        <button type="button" onclick="event.stopPropagation(); openTodayResultsModal();" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-semibold text-sm shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 transition transform active:scale-95">
-                            <i class="ph-bold ph-table"></i>
-                            查看听写结果
-                        </button>
-                    </div>
-                </div>
+                <!-- Overview / Birdview -->
+                <button type="button" data-nav-key="overview" onclick="handleSidebarNavClick('overview')" class="app-nav-item is-active">
+                    <span class="flex items-center gap-2.5 min-w-0">
+                        <i class="ph-fill ph-chart-pie-slice text-violet-400 text-xl shrink-0"></i>
+                        <span class="truncate">学习统计总览</span>
+                    </span>
+                    <span class="text-xs font-mono text-slate-400 px-2 py-0.5 rounded bg-white/5 shrink-0">总览</span>
+                </button>
 
-                <!-- Mode 3: Master Pool Drill (词库全量摸底) -->
-                <div class="glass-card rounded-3xl p-6 flex flex-col justify-between relative overflow-hidden group border border-white/10 hover:border-violet-500/50 transition">
-                    <div class="space-y-4">
-                        <div class="h-12 w-12 rounded-2xl bg-violet-500/20 text-violet-400 border border-violet-500/30 flex items-center justify-center text-2xl shadow-lg shadow-violet-500/10">
-                            <i class="ph-fill ph-shuffle"></i>
-                        </div>
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <h3 class="text-lg font-bold text-white">词库全量摸底</h3>
-                                <span class="px-2 py-0.5 text-xs rounded-full bg-violet-500/20 text-violet-300 border border-violet-500/30 font-semibold">随机/全量</span>
-                            </div>
-                            <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
-                                随机抽取或连续测试全部词条，适合考前全面大盘点或阶段性综合测试。
-                            </p>
-                        </div>
-                    </div>
-                    <div class="pt-6">
-                        <button onclick="startDictationSession('all')" class="w-full py-3 px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-white font-semibold text-sm flex items-center justify-center gap-2 transition transform active:scale-95">
-                            <i class="ph-bold ph-lightning"></i>
-                            开始全量摸底
-                        </button>
-                    </div>
-                </div>
+                <!-- 1. 今日智能复习 -->
+                <button type="button" data-nav-key="smart_due" onclick="handleSidebarNavClick('smart_due')" class="app-nav-item">
+                    <span class="flex items-center gap-2.5 min-w-0">
+                        <i class="ph-fill ph-hourglass-high text-amber-400 text-xl shrink-0"></i>
+                        <span class="truncate">今日智能复习</span>
+                    </span>
+                    <span id="badgeDueCount" class="px-2 py-0.5 text-xs rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold shrink-0">0 词</span>
+                </button>
 
-                <!-- Mode 4: Add/Manage Custom Collections (词集自选定制) -->
-                <div class="glass-card rounded-3xl p-6 flex flex-col justify-between relative overflow-hidden group border border-white/10 hover:border-fuchsia-500/50 transition">
-                    <div class="space-y-4">
-                        <div class="h-12 w-12 rounded-2xl bg-fuchsia-500/20 text-fuchsia-400 border border-fuchsia-500/30 flex items-center justify-center text-2xl shadow-lg shadow-fuchsia-500/10">
-                            <i class="ph-fill ph-folder-notch-open"></i>
-                        </div>
-                        <div>
-                            <h3 class="text-lg font-bold text-white">词集自选定制</h3>
-                            <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
-                                支持自由创建单元词集（如“日常饮食”、“问候语”），针对特定专题逐课突破。
-                            </p>
-                        </div>
-                    </div>
-                    <div class="pt-6">
-                        <a href="./consoleDictation.html" class="w-full py-3 px-4 rounded-xl bg-violet-600/30 hover:bg-violet-600/50 border border-violet-500/40 text-violet-200 font-semibold text-sm flex items-center justify-center gap-2 transition transform active:scale-95">
-                            <i class="ph-bold ph-plus-circle"></i>
-                            管理 / 创建词集
-                        </a>
-                    </div>
-                </div>
+                <!-- 2. 词库全量摸底 -->
+                <button type="button" data-nav-key="all" onclick="handleSidebarNavClick('all')" class="app-nav-item">
+                    <span class="flex items-center gap-2.5 min-w-0">
+                        <i class="ph-fill ph-shuffle text-violet-400 text-xl shrink-0"></i>
+                        <span class="truncate">词库全量摸底</span>
+                    </span>
+                    <span class="px-2 py-0.5 text-xs rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/25 font-medium shrink-0">随机</span>
+                </button>
 
-                <!-- Mode 5: Daily Missed Words Reinforcement (每日错词循环强化) -->
-                <div onclick="openDailyMissedModal()" class="glass-card rounded-3xl p-6 flex flex-col justify-between relative overflow-hidden group border border-white/10 hover:border-rose-500/50 cursor-pointer transition">
-                    <div class="space-y-4">
-                        <div class="h-12 w-12 rounded-2xl bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center justify-center text-2xl shadow-lg shadow-rose-500/10">
-                            <i class="ph-fill ph-target"></i>
-                        </div>
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <h3 class="text-lg font-bold text-white">每日错词强化</h3>
-                                <span id="badgeMissedPendingCount" class="px-2 py-0.5 text-xs rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold">0 待消灭</span>
-                            </div>
-                            <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
-                                每日错词自动同步保存至后台数据库，支持按指定日期或合并多日错词循环强化直至全部攻克。
-                            </p>
-                        </div>
-                    </div>
-                    <div class="pt-4 space-y-2" onclick="event.stopPropagation()">
-                        <!-- Quick Date Selector for One-Click Date Missed Review -->
-                        <div class="flex items-center gap-1.5">
-                            <select id="dashboardMissedDateSelect" aria-label="快速选择指定日期错词" class="flex-1 min-w-0 h-9 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 focus:border-rose-500/60 focus:outline-none text-xs text-slate-200 font-mono transition cursor-pointer">
-                                <option value="" class="bg-slate-900 text-slate-300">选择指定日期错词...</option>
-                            </select>
-                            <button type="button" onclick="startDashboardSelectedDateDrill()" title="立即复习所选日期的错词" class="h-9 px-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-500/35 text-rose-200 hover:text-white text-xs font-semibold flex items-center gap-1 shrink-0 transition cursor-pointer active:scale-95">
-                                <i class="ph-bold ph-play"></i>
-                                <span>复习</span>
-                            </button>
-                        </div>
-                        <button type="button" onclick="openDailyMissedModal();" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-500 hover:to-orange-500 text-white font-semibold text-sm shadow-lg shadow-rose-500/25 flex items-center justify-center gap-2 transition transform active:scale-95 cursor-pointer">
-                            <i class="ph-bold ph-lightning"></i>
-                            错词集与强化复习
-                        </button>
-                    </div>
-                </div>
+                <!-- 3. 词集自选定制 -->
+                <a href="./consoleDictation.html" data-nav-key="custom_collections" class="app-nav-item">
+                    <span class="flex items-center gap-2.5 min-w-0">
+                        <i class="ph-fill ph-folder-notch-open text-fuchsia-400 text-xl shrink-0"></i>
+                        <span class="truncate">词集自选定制</span>
+                    </span>
+                    <i class="ph-bold ph-arrow-up-right text-sm text-slate-400 shrink-0"></i>
+                </a>
+
+                <!-- 4. 每日错题强化 -->
+                <button type="button" data-nav-key="reinforce_missed" onclick="handleSidebarNavClick('reinforce_missed')" class="app-nav-item">
+                    <span class="flex items-center gap-2.5 min-w-0">
+                        <i class="ph-fill ph-target text-rose-400 text-xl shrink-0"></i>
+                        <span class="truncate">每日错题强化</span>
+                    </span>
+                    <span id="badgeMissedPendingCount" class="px-2 py-0.5 text-xs rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold shrink-0">0 待消灭</span>
+                </button>
+
+                <!-- 5. 今日听写结果 -->
+                <button type="button" data-nav-key="today_results" onclick="handleSidebarNavClick('today_results')" class="app-nav-item">
+                    <span class="flex items-center gap-2.5 min-w-0">
+                        <i class="ph-fill ph-chart-line-up text-emerald-400 text-xl shrink-0"></i>
+                        <span class="truncate">今日听写结果</span>
+                    </span>
+                    <span id="badgeTodayResultCount" class="px-2 py-0.5 text-xs rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold shrink-0">0 词</span>
+                </button>
             </div>
 
-            <!-- Collection List Cards Section -->
-            <div class="space-y-3 pt-2">
-                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                    <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4 flex-1 min-w-0">
-                        <div class="shrink-0">
-                            <h3 class="text-base font-bold text-white flex items-center gap-2">
-                                <i class="ph-bold ph-books text-violet-400"></i>
-                                按词集单元针对练习
-                            </h3>
-                            <span id="collectionCountText" class="text-xs text-slate-400">正在加载词集...</span>
-                        </div>
+            <!-- Block 2: Vocabulary Collections List -->
+            <div class="flex-1 min-h-0 flex flex-col">
+                <div class="px-3 pt-3 pb-2.5 border-b border-white/10 space-y-2 shrink-0 bg-white/[0.015]">
+                    <div class="flex items-center justify-between gap-2 px-1">
+                        <span class="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                            <i class="ph-bold ph-books text-violet-400"></i>
+                            <span>词汇组清单</span>
+                        </span>
+                        <span id="collectionCountText" class="text-[10px] text-slate-400 font-mono truncate">加载中...</span>
+                    </div>
 
-                        <!-- Collection Title Filter Input -->
-                        <div class="relative w-full sm:w-64">
-                            <i class="ph-bold ph-magnifying-glass text-slate-400 text-sm absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                            <input
-                                type="text"
-                                id="collectionTitleFilterInput"
-                                oninput="setCollectionTitleFilter(this.value)"
-                                onkeydown="if (event.key === 'Escape') { clearCollectionTitleFilter(); this.blur(); }"
-                                placeholder="按词集标题过滤..."
-                                autocomplete="off"
-                                aria-label="按词集单元标题过滤"
-                                class="w-full h-9 pl-8 pr-8 rounded-xl bg-white/5 hover:bg-white/10 focus:bg-white/10 border border-white/10 focus:border-violet-500/60 focus:outline-none focus:ring-2 focus:ring-violet-500/20 text-xs text-white placeholder-slate-400 transition"
-                            />
-                            <button
-                                type="button"
-                                id="btnClearCollectionTitleFilter"
-                                onclick="clearCollectionTitleFilter()"
-                                title="清空标题筛选"
-                                aria-label="清空标题筛选"
-                                class="hidden absolute right-2 top-1/2 -translate-y-1/2 h-5 w-5 rounded-md text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center transition cursor-pointer"
-                            >
-                                <i class="ph-bold ph-x text-xs"></i>
-                            </button>
-                        </div>
+                    <!-- Collection Title Filter Input -->
+                    <div class="relative">
+                        <i class="ph-bold ph-magnifying-glass text-slate-400 text-xs absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <input
+                            type="text"
+                            id="collectionTitleFilterInput"
+                            oninput="setCollectionTitleFilter(this.value)"
+                            onkeydown="if (event.key === 'Escape') { clearCollectionTitleFilter(); this.blur(); }"
+                            placeholder="筛选词汇组标题..."
+                            autocomplete="off"
+                            aria-label="按词汇组标题过滤"
+                            class="w-full h-8 pl-7 pr-7 rounded-xl bg-white/5 hover:bg-white/10 focus:bg-white/10 border border-white/10 focus:border-violet-500/60 focus:outline-none text-xs text-white placeholder-slate-500 transition"
+                        />
+                        <button
+                            type="button"
+                            id="btnClearCollectionTitleFilter"
+                            onclick="clearCollectionTitleFilter()"
+                            title="清空标题筛选"
+                            aria-label="清空标题筛选"
+                            class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 h-5 w-5 rounded-md text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center transition cursor-pointer"
+                        >
+                            <i class="ph-bold ph-x text-[11px]"></i>
+                        </button>
                     </div>
 
                     <!-- Status Filter Tabs: 全部 / 未复习 / 正在复习 / 已经完成 -->
-                    <div class="flex items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/10 text-xs overflow-x-auto shrink-0">
-                        <button type="button" onclick="setCollectionStatusFilter('all')" data-status="all" class="col-filter-btn px-2.5 py-1 rounded-lg text-white font-medium bg-violet-600 transition">
-                            全部 (<span id="colCountAll">0</span>)
+                    <div class="grid grid-cols-4 gap-1 bg-white/5 p-1 rounded-xl border border-white/10 text-[10px]">
+                        <button type="button" onclick="setCollectionStatusFilter('all')" data-status="all" class="col-filter-btn px-1 py-1 rounded-lg text-white font-medium bg-violet-600 transition text-center truncate" title="全部词汇组">
+                            全部<span class="ml-0.5 opacity-80" id="colCountAll">0</span>
                         </button>
-                        <button type="button" onclick="setCollectionStatusFilter('not_reviewed')" data-status="not_reviewed" class="col-filter-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition">
-                            未复习 (<span id="colCountNotReviewed">0</span>)
+                        <button type="button" onclick="setCollectionStatusFilter('not_reviewed')" data-status="not_reviewed" class="col-filter-btn px-1 py-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition text-center truncate" title="未复习">
+                            未学<span class="ml-0.5 opacity-80" id="colCountNotReviewed">0</span>
                         </button>
-                        <button type="button" onclick="setCollectionStatusFilter('in_progress')" data-status="in_progress" class="col-filter-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition">
-                            正在复习 (<span id="colCountInProgress">0</span>)
+                        <button type="button" onclick="setCollectionStatusFilter('in_progress')" data-status="in_progress" class="col-filter-btn px-1 py-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition text-center truncate" title="正在复习">
+                            进行<span class="ml-0.5 opacity-80" id="colCountInProgress">0</span>
                         </button>
-                        <button type="button" onclick="setCollectionStatusFilter('completed')" data-status="completed" class="col-filter-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition">
-                            已经完成 (<span id="colCountCompleted">0</span>)
+                        <button type="button" onclick="setCollectionStatusFilter('completed')" data-status="completed" class="col-filter-btn px-1 py-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition text-center truncate" title="已经完成">
+                            完成<span class="ml-0.5 opacity-80" id="colCountCompleted">0</span>
                         </button>
                     </div>
                 </div>
 
-                <div id="collectionsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    <!-- Dynamic collection cards will be rendered here -->
+                <!-- Scrollable Word-Group Navigation List -->
+                <div id="collectionsGrid" class="flex-1 overflow-y-auto custom-scrollbar p-2 space-y-1.5 min-h-0">
+                    <div class="py-8 text-center text-slate-500 text-xs">
+                        正在加载词汇组...
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ================================================================= -->
+        <!-- CENTER INTERACTIVE CONTENT AREA                                   -->
+        <!-- ================================================================= -->
+        <main id="appMainContent" class="flex-1 min-w-0 overflow-y-auto custom-scrollbar p-4 sm:p-6 lg:p-8">
+            <div class="max-w-5xl mx-auto w-full">
+
+        <!-- ================================================================= -->
+        <!-- VIEW 1: BIRDVIEW STATISTICS DASHBOARD (Default on App Open)       -->
+        <!-- ================================================================= -->
+        <div id="viewSelection" class="space-y-6">
+            <!-- Top Overview Banner -->
+            <div class="glass-panel rounded-3xl p-6 sm:p-7 relative overflow-hidden shadow-2xl border border-white/10">
+                <div class="absolute -right-16 -top-16 w-64 h-64 bg-violet-500/10 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="absolute -left-16 -bottom-16 w-64 h-64 bg-fuchsia-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+                <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                    <div class="space-y-2 max-w-2xl">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-violet-500/15 border border-violet-500/30 text-xs text-violet-300 font-medium">
+                                <i class="ph-fill ph-chart-pie-slice text-violet-400"></i>
+                                学习全景概览 · Birdview
+                            </span>
+                            <span id="birdviewTodayDate" class="text-xs font-mono text-slate-400 px-2.5 py-1 rounded-full bg-white/5 border border-white/10">--</span>
+                        </div>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                            泰语听写记忆全景统计
+                        </h2>
+                        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                            从左侧导航栏选择功能入口或任意词汇组即可直接在当前互动区开始听写练习。下方实时呈现词库记忆分布、词集覆盖进度、今日动态与错词攻克情况。
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                        <button type="button" onclick="handleSidebarNavClick('smart_due')" class="px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white font-semibold text-sm shadow-lg shadow-amber-500/25 flex items-center gap-2 transition active:scale-95 cursor-pointer">
+                            <i class="ph-bold ph-play"></i>
+                            <span>开始今日复习</span>
+                        </button>
+                        <button type="button" onclick="openTodayResultsModal()" class="px-4 py-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-slate-100 font-semibold text-sm flex items-center gap-2 transition active:scale-95 cursor-pointer">
+                            <i class="ph-bold ph-table text-emerald-400"></i>
+                            <span>今日报表</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 1: Core KPI Stat Cards -->
+            <div class="grid grid-cols-2 xl:grid-cols-4 gap-4">
+                <!-- KPI 1: Due Today -->
+                <div onclick="handleSidebarNavClick('smart_due')" class="glass-card rounded-2xl p-5 border border-white/10 hover:border-amber-500/40 cursor-pointer space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-slate-400">今日待复习</span>
+                        <span class="h-8 w-8 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center">
+                            <i class="ph-fill ph-hourglass-high text-base"></i>
+                        </span>
+                    </div>
+                    <div id="statDueCount" class="text-3xl font-black text-amber-400 tracking-tight">--</div>
+                    <div id="bvDueSubtext" class="text-[11px] text-slate-400">SM-2 到期待巩固词条</div>
+                </div>
+
+                <!-- KPI 2: Total Words -->
+                <div class="glass-card rounded-2xl p-5 border border-white/10 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-slate-400">词库总词数</span>
+                        <span class="h-8 w-8 rounded-xl bg-violet-500/15 border border-violet-500/30 text-violet-300 flex items-center justify-center">
+                            <i class="ph-fill ph-books text-base"></i>
+                        </span>
+                    </div>
+                    <div id="statTotalWords" class="text-3xl font-black text-violet-300 tracking-tight">--</div>
+                    <div id="bvTotalColsSubtext" class="text-[11px] text-slate-400">覆盖 -- 个词集单元</div>
+                </div>
+
+                <!-- KPI 3: Mastered -->
+                <div class="glass-card rounded-2xl p-5 border border-white/10 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-slate-400">已熟练掌握</span>
+                        <span class="h-8 w-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center">
+                            <i class="ph-fill ph-seal-check text-base"></i>
+                        </span>
+                    </div>
+                    <div id="statMasteredCount" class="text-3xl font-black text-emerald-400 tracking-tight">--</div>
+                    <div id="bvMasteredRateSubtext" class="text-[11px] text-slate-400">掌握率 --% (Rep ≥ 3)</div>
+                </div>
+
+                <!-- KPI 4: Retention / Accuracy Rate -->
+                <div class="glass-card rounded-2xl p-5 border border-white/10 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-slate-400">历史综合留存率</span>
+                        <span class="h-8 w-8 rounded-xl bg-fuchsia-500/15 border border-fuchsia-500/30 text-fuchsia-400 flex items-center justify-center">
+                            <i class="ph-fill ph-sparkle text-base"></i>
+                        </span>
+                    </div>
+                    <div id="statAccuracyRate" class="text-3xl font-black text-fuchsia-300 tracking-tight">--%</div>
+                    <div id="bvReviewsSubtext" class="text-[11px] text-slate-400">累计评测 -- 次 · EF --</div>
+                </div>
+            </div>
+
+            <!-- Row 2: SM-2 Mastery Distribution & Collections Progress Birdview -->
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+                <!-- Card A: Vocabulary Memory Distribution -->
+                <div class="glass-panel rounded-3xl p-6 border border-white/10 flex flex-col justify-between space-y-5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-base font-bold text-white flex items-center gap-2">
+                                <i class="ph-bold ph-brain text-violet-400"></i>
+                                <span>SM-2 词汇记忆分布</span>
+                            </h3>
+                            <p class="text-xs text-slate-400 mt-0.5">全局词汇按熟练度阶段分层占比</p>
+                        </div>
+                        <span class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-slate-300">
+                            平均 EF <strong id="bvAvgEfValue" class="text-amber-300">2.50</strong>
+                        </span>
+                    </div>
+
+                    <!-- Segmented Progress Bar -->
+                    <div class="space-y-2">
+                        <div class="w-full h-3.5 rounded-full bg-white/10 overflow-hidden flex">
+                            <div id="bvBarMastered" class="bg-gradient-to-r from-emerald-500 to-teal-400 h-full transition-all duration-500" style="width: 0%" title="已熟练掌握"></div>
+                            <div id="bvBarLearning" class="bg-gradient-to-r from-sky-500 to-indigo-400 h-full transition-all duration-500" style="width: 0%" title="强化学习中"></div>
+                            <div id="bvBarNew" class="bg-slate-600/80 h-full transition-all duration-500" style="width: 0%" title="待首学新词"></div>
+                        </div>
+                        <div class="flex items-center justify-between text-[11px] text-slate-400">
+                            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>已熟练</span>
+                            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-sky-400"></span>巩固中</span>
+                            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-slate-500"></span>新词</span>
+                        </div>
+                    </div>
+
+                    <!-- 3 Breakdown Tiles -->
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 space-y-1">
+                            <div class="text-[11px] text-emerald-300/90 font-medium">已熟练 (Rep ≥ 3)</div>
+                            <div id="bvMasteredNum" class="text-2xl font-black text-emerald-300">--</div>
+                            <div id="bvMasteredPct" class="text-[11px] font-mono text-slate-400">0%</div>
+                        </div>
+                        <div class="p-3.5 rounded-2xl bg-sky-500/10 border border-sky-500/20 space-y-1">
+                            <div class="text-[11px] text-sky-300/90 font-medium">巩固中 (Rep 1-2)</div>
+                            <div id="bvLearningNum" class="text-2xl font-black text-sky-300">--</div>
+                            <div id="bvLearningPct" class="text-[11px] font-mono text-slate-400">0%</div>
+                        </div>
+                        <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-1">
+                            <div class="text-[11px] text-slate-300 font-medium">新词 (Rep 0)</div>
+                            <div id="bvNewNum" class="text-2xl font-black text-slate-200">--</div>
+                            <div id="bvNewPct" class="text-[11px] font-mono text-slate-400">0%</div>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-white/5 flex items-center justify-between text-xs text-slate-400">
+                        <span>历史累计听写评分次数</span>
+                        <span class="font-mono font-bold text-white"><span id="bvTotalReviewsNum">0</span> 次</span>
+                    </div>
+                </div>
+
+                <!-- Card B: Collections Coverage Birdview -->
+                <div class="glass-panel rounded-3xl p-6 border border-white/10 flex flex-col justify-between space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-base font-bold text-white flex items-center gap-2">
+                                <i class="ph-bold ph-folders text-cyan-400"></i>
+                                <span>词汇组复习进度全景</span>
+                            </h3>
+                            <p class="text-xs text-slate-400 mt-0.5">各单元词集的整体学习覆盖状态</p>
+                        </div>
+                        <span id="bvColProgressPct" class="text-sm font-mono font-extrabold text-cyan-300">0%</span>
+                    </div>
+
+                    <!-- Overall Collection Words Progress -->
+                    <div class="space-y-1.5">
+                        <div class="w-full h-2.5 rounded-full bg-white/10 overflow-hidden">
+                            <div id="bvColProgressBar" class="h-full bg-gradient-to-r from-cyan-500 to-violet-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <div class="flex items-center justify-between text-[11px] text-slate-400">
+                            <span id="bvColReviewedWordsLabel">本轮已覆盖 0 / 0 词条</span>
+                            <span>点击下方状态可筛选左侧词组</span>
+                        </div>
+                    </div>
+
+                    <!-- 3 Clickable Status Pills -->
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <button type="button" onclick="focusSidebarCollectionFilter('completed')" class="p-3 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-left transition cursor-pointer">
+                            <div class="text-[11px] text-emerald-300 font-medium">已经完成</div>
+                            <div id="bvColCompletedCount" class="text-xl font-black text-emerald-400 mt-0.5">0</div>
+                        </button>
+                        <button type="button" onclick="focusSidebarCollectionFilter('in_progress')" class="p-3 rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 text-left transition cursor-pointer">
+                            <div class="text-[11px] text-amber-300 font-medium">正在复习</div>
+                            <div id="bvColInProgressCount" class="text-xl font-black text-amber-400 mt-0.5">0</div>
+                        </button>
+                        <button type="button" onclick="focusSidebarCollectionFilter('not_reviewed')" class="p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-left transition cursor-pointer">
+                            <div class="text-[11px] text-slate-300 font-medium">尚未开始</div>
+                            <div id="bvColNotReviewedCount" class="text-xl font-black text-slate-200 mt-0.5">0</div>
+                        </button>
+                    </div>
+
+                    <!-- Priority / Active Collections Quick Preview -->
+                    <div class="space-y-2 pt-1 border-t border-white/5">
+                        <div class="text-[11px] font-semibold text-slate-400 flex items-center justify-between">
+                            <span>推荐优先继续 / 到期词组</span>
+                            <span class="text-slate-500">点击直达听写</span>
+                        </div>
+                        <div id="bvFocusCollectionsList" class="space-y-1.5">
+                            <div class="text-xs text-slate-500 py-2">正在分析词组进度...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 3: Today's Activity & Daily Missed Overview -->
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+                <!-- Card C: Today's Dictation Activity -->
+                <div class="glass-panel rounded-3xl p-6 border border-white/10 flex flex-col justify-between space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-base font-bold text-white flex items-center gap-2">
+                                <i class="ph-bold ph-chart-line-up text-emerald-400"></i>
+                                <span>今日听写动态</span>
+                            </h3>
+                            <p id="bvTodayBackendNote" class="text-xs text-slate-400 mt-0.5">今日已完成听写评分实时汇总</p>
+                        </div>
+                        <button type="button" onclick="openTodayResultsModal()" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 hover:text-emerald-200 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer shrink-0">
+                            <i class="ph-bold ph-table"></i>
+                            <span>详细总表</span>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <div class="p-3 rounded-2xl bg-white/5 border border-white/10 text-center">
+                            <div class="text-[11px] text-slate-400">今日评测</div>
+                            <div id="bvTodayCount" class="text-xl font-black text-white mt-0.5">0</div>
+                        </div>
+                        <div class="p-3 rounded-2xl bg-white/5 border border-white/10 text-center">
+                            <div class="text-[11px] text-slate-400">新词首练</div>
+                            <div id="bvTodayNewCount" class="text-xl font-black text-cyan-400 mt-0.5">0</div>
+                        </div>
+                        <div class="p-3 rounded-2xl bg-white/5 border border-white/10 text-center">
+                            <div class="text-[11px] text-slate-400">周期巩固</div>
+                            <div id="bvTodayReviewCount" class="text-xl font-black text-violet-300 mt-0.5">0</div>
+                        </div>
+                        <div class="p-3 rounded-2xl bg-white/5 border border-white/10 text-center">
+                            <div class="text-[11px] text-slate-400">今日正确率</div>
+                            <div id="bvTodayAccuracy" class="text-xl font-black text-emerald-400 mt-0.5">--%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card D: Daily Missed Words Reinforcement Overview -->
+                <div class="glass-panel rounded-3xl p-6 border border-white/10 flex flex-col justify-between space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-base font-bold text-white flex items-center gap-2">
+                                <i class="ph-bold ph-target text-rose-400"></i>
+                                <span>每日错词攻克概览</span>
+                            </h3>
+                            <p class="text-xs text-slate-400 mt-0.5">错词自动归档，按日循环强化至全部攻克</p>
+                        </div>
+                        <span id="bvMissedPercent" class="text-sm font-mono font-extrabold text-emerald-400">100%</span>
+                    </div>
+
+                    <div class="space-y-2">
+                        <div class="w-full h-2.5 rounded-full bg-white/10 overflow-hidden">
+                            <div id="bvMissedProgressBar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-500" style="width: 100%"></div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-center text-xs">
+                            <div class="p-2 rounded-xl bg-rose-500/10 border border-rose-500/20">
+                                <span class="text-slate-400 text-[10px] block">尚待消灭</span>
+                                <strong id="bvMissedPending" class="text-rose-300 font-black text-base">0</strong>
+                            </div>
+                            <div class="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                                <span class="text-slate-400 text-[10px] block">已攻克</span>
+                                <strong id="bvMissedMastered" class="text-emerald-300 font-black text-base">0</strong>
+                            </div>
+                            <div class="p-2 rounded-xl bg-white/5 border border-white/10">
+                                <span class="text-slate-400 text-[10px] block">累计归档</span>
+                                <strong id="bvMissedTotal" class="text-white font-black text-base">0</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Date Selector for One-Click Date Missed Review -->
+                    <div class="flex flex-wrap items-center gap-2 pt-1">
+                        <select id="dashboardMissedDateSelect" aria-label="快速选择指定日期错词" class="flex-1 min-w-[150px] h-9 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 focus:border-rose-500/60 focus:outline-none text-xs text-slate-200 font-mono transition cursor-pointer">
+                            <option value="" class="bg-slate-900 text-slate-300">选择指定日期错词...</option>
+                        </select>
+                        <button type="button" onclick="startDashboardSelectedDateDrill()" title="立即复习所选日期的错词" class="h-9 px-3.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-500/35 text-rose-200 hover:text-white text-xs font-semibold flex items-center gap-1 shrink-0 transition cursor-pointer active:scale-95">
+                            <i class="ph-bold ph-play"></i>
+                            <span>按日复习</span>
+                        </button>
+                        <button type="button" onclick="openDailyMissedModal()" class="h-9 px-3.5 rounded-xl bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-500 hover:to-orange-500 text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 shadow-md shadow-rose-500/20 transition cursor-pointer active:scale-95">
+                            <i class="ph-bold ph-lightning"></i>
+                            <span>错词中心</span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1136,7 +1389,9 @@
             </div>
         </div>
 
-    </main>
+            </div>
+        </main>
+    </div>
 
     <!-- ================================================================= -->
     <!-- MODAL: TODAY'S DICTATION RESULTS & SCHEDULING (今日听写结果)        -->
@@ -1967,6 +2222,10 @@
                 document.getElementById('viewExampleSession').classList.add('hidden');
                 document.getElementById('viewSession').classList.remove('hidden');
 
+                setActiveSidebarNav('collection', currentCollectionId);
+                closeMobileSidebar();
+                scrollMainContentToTop();
+
                 // Update session header badge
                 const modeBadge = document.getElementById('sessionModeBadge');
                 const matchedCol = collections.find(c => String(c.id) === String(collectionId));
@@ -2043,6 +2302,9 @@
             const badge = document.getElementById('badgeTodayResultCount');
             if (badge) {
                 badge.innerText = `${todayRecords.length} 词`;
+            }
+            if (typeof renderBirdviewTodayActivity === 'function') {
+                renderBirdviewTodayActivity(todayRecords);
             }
         }
 
@@ -2932,7 +3194,8 @@
         }
 
         function updateMissedBadges() {
-            const { totalPending } = getDailyMissedStats();
+            const stats = getDailyMissedStats();
+            const { totalPending } = stats;
 
             const navBadge = document.getElementById('navMissedPendingBadge');
             if (navBadge) {
@@ -2947,6 +3210,10 @@
             const globalBtnPending = document.getElementById('missedGlobalPendingCount');
             if (globalBtnPending) {
                 globalBtnPending.innerText = totalPending;
+            }
+
+            if (typeof renderBirdviewMissedStats === 'function') {
+                renderBirdviewMissedStats(stats);
             }
         }
 
@@ -3831,6 +4098,10 @@
             document.getElementById('viewExampleSession').classList.add('hidden');
             document.getElementById('viewSession').classList.remove('hidden');
 
+            setActiveSidebarNav('reinforce_missed');
+            closeMobileSidebar();
+            scrollMainContentToTop();
+
             updateReinforceSessionHeader();
             renderCurrentCard();
         }
@@ -4054,6 +4325,11 @@
 
         // Initialize App
         window.addEventListener('DOMContentLoaded', async () => {
+            const bvDateEl = document.getElementById('birdviewTodayDate');
+            if (bvDateEl) {
+                bvDateEl.innerText = getTodayDateStr();
+            }
+            setActiveSidebarNav('overview');
             updateTodayResultBadge();
             updateMissedBadges();
             refreshMissedDatePickerOptions();
@@ -4248,14 +4524,288 @@
             return response.json();
         }
 
+        // -------------------------------------------------------------
+        // Left Navigation Sidebar & Birdview Dashboard Controllers
+        // -------------------------------------------------------------
+        let activeSidebarNavKey = 'overview';
+        let activeSidebarCollectionId = null;
+
+        function scrollMainContentToTop() {
+            const mainEl = document.getElementById('appMainContent');
+            if (mainEl) {
+                mainEl.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openMobileSidebar() {
+            const sidebar = document.getElementById('appLeftSidebar');
+            const backdrop = document.getElementById('appSidebarBackdrop');
+            if (sidebar) sidebar.classList.remove('-translate-x-full');
+            if (backdrop) backdrop.classList.remove('hidden');
+        }
+
+        function closeMobileSidebar() {
+            const sidebar = document.getElementById('appLeftSidebar');
+            const backdrop = document.getElementById('appSidebarBackdrop');
+            if (sidebar) sidebar.classList.add('-translate-x-full');
+            if (backdrop) backdrop.classList.add('hidden');
+        }
+
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('appLeftSidebar');
+            if (!sidebar) return;
+            if (sidebar.classList.contains('-translate-x-full')) {
+                openMobileSidebar();
+            } else {
+                closeMobileSidebar();
+            }
+        }
+        window.openMobileSidebar = openMobileSidebar;
+        window.closeMobileSidebar = closeMobileSidebar;
+        window.toggleMobileSidebar = toggleMobileSidebar;
+
+        function setActiveSidebarNav(key, collectionId = null) {
+            activeSidebarNavKey = key || 'overview';
+            activeSidebarCollectionId = collectionId ? String(collectionId) : null;
+
+            document.querySelectorAll('#appLeftSidebar .app-nav-item[data-nav-key]').forEach(el => {
+                const isMatch = (el.dataset.navKey === activeSidebarNavKey) && !activeSidebarCollectionId;
+                el.classList.toggle('is-active', isMatch);
+            });
+
+            document.querySelectorAll('#collectionsGrid .app-col-nav-item[data-col-id]').forEach(el => {
+                const isMatch = (activeSidebarNavKey === 'collection') &&
+                    activeSidebarCollectionId !== null &&
+                    el.dataset.colId === activeSidebarCollectionId;
+                el.classList.toggle('is-active', isMatch);
+            });
+        }
+
+        function handleSidebarNavClick(key) {
+            closeMobileSidebar();
+            if (key === 'overview') {
+                returnToSelection();
+            } else if (key === 'smart_due') {
+                startDictationSession('smart_due');
+            } else if (key === 'all') {
+                startDictationSession('all');
+            } else if (key === 'reinforce_missed') {
+                openDailyMissedModal();
+            } else if (key === 'today_results') {
+                openTodayResultsModal();
+            }
+        }
+        window.handleSidebarNavClick = handleSidebarNavClick;
+
+        function handleSidebarCollectionClick(collectionId) {
+            if (!collectionId) return;
+            const col = (collections || []).find(c => String(c.id) === String(collectionId));
+            if (!col) return;
+            const totalWords = Number(col.wordCount || 0);
+            if (totalWords === 0) {
+                showToast('该词汇组暂无单词，请先前往词库管理添加', 'warning');
+                return;
+            }
+            const reviewedWords = Math.min(totalWords, Number(col.reviewedCount || 0));
+            const isCompleted = totalWords > 0 && reviewedWords >= totalWords;
+            closeMobileSidebar();
+            startDictationSession('collection', col.id, isCompleted);
+        }
+        window.handleSidebarCollectionClick = handleSidebarCollectionClick;
+
+        function focusSidebarCollectionFilter(status) {
+            setCollectionStatusFilter(status);
+            if (window.innerWidth < 1024) {
+                openMobileSidebar();
+            }
+        }
+        window.focusSidebarCollectionFilter = focusSidebarCollectionFilter;
+
+        function updateBirdviewStats(stats) {
+            if (!stats) return;
+            const totalWords = Number(stats.totalWords || 0);
+            const totalCols = Number(stats.totalCollections || 0);
+            const dueCount = Number(stats.dueCount || 0);
+            const masteredCount = Number(stats.masteredCount || 0);
+            const learningCount = Number(stats.learningCount || 0);
+            const newCount = Number(stats.newCount || 0);
+            const totalReviews = Number(stats.totalReviews || 0);
+            const accuracyRate = Number(stats.accuracyRate != null ? stats.accuracyRate : 100);
+            const avgEf = Number(stats.averageEasiness != null ? stats.averageEasiness : 2.5);
+
+            const masteredPct = totalWords > 0 ? Math.round((masteredCount / totalWords) * 100) : 0;
+            const learningPct = totalWords > 0 ? Math.round((learningCount / totalWords) * 100) : 0;
+            const newPct = totalWords > 0 ? Math.max(0, 100 - masteredPct - learningPct) : 0;
+            const duePct = totalWords > 0 ? Math.round((dueCount / totalWords) * 100) : 0;
+
+            const setText = (id, val) => {
+                const el = document.getElementById(id);
+                if (el) el.innerText = val;
+            };
+
+            setText('statDueCount', dueCount);
+            setText('statTotalWords', totalWords);
+            setText('statMasteredCount', masteredCount);
+            setText('statAccuracyRate', `${accuracyRate}%`);
+            setText('badgeDueCount', `${dueCount} 词`);
+
+            setText('bvDueSubtext', totalWords > 0 ? `占总词库 ${duePct}% · 点击立即复习` : 'SM-2 到期待巩固词条');
+            setText('bvTotalColsSubtext', `覆盖 ${totalCols} 个词汇组单元`);
+            setText('bvMasteredRateSubtext', `掌握率 ${masteredPct}% (Rep ≥ 3)`);
+            setText('bvReviewsSubtext', `累计 ${totalReviews} 次 · 平均 EF ${avgEf.toFixed(2)}`);
+
+            setText('bvAvgEfValue', avgEf.toFixed(2));
+            setText('bvMasteredNum', masteredCount);
+            setText('bvMasteredPct', `${masteredPct}%`);
+            setText('bvLearningNum', learningCount);
+            setText('bvLearningPct', `${learningPct}%`);
+            setText('bvNewNum', newCount);
+            setText('bvNewPct', `${newPct}%`);
+            setText('bvTotalReviewsNum', totalReviews);
+
+            const barMastered = document.getElementById('bvBarMastered');
+            const barLearning = document.getElementById('bvBarLearning');
+            const barNew = document.getElementById('bvBarNew');
+            if (barMastered) barMastered.style.width = `${masteredPct}%`;
+            if (barLearning) barLearning.style.width = `${learningPct}%`;
+            if (barNew) barNew.style.width = `${newPct}%`;
+        }
+
+        function renderBirdviewTodayActivity(todayRecordsArg = null) {
+            const todayStr = getTodayDateStr();
+            const todayRecords = Array.isArray(todayRecordsArg)
+                ? todayRecordsArg
+                : loadLocalDictationRecords().filter(r => r.dateStr === todayStr);
+
+            const localCount = todayRecords.length;
+            const newCount = todayRecords.filter(r => r.isNewWord).length;
+            const reviewCount = localCount - newCount;
+            const passedCount = todayRecords.filter(r => Number(r.rating) >= 3).length;
+            const accuracyText = localCount > 0 ? `${Math.round((passedCount / localCount) * 100)}%` : '--%';
+            const backendTodayReviews = appStats && appStats.todayReviews != null ? Number(appStats.todayReviews) : null;
+            const displayCount = Math.max(localCount, backendTodayReviews || 0);
+
+            const setText = (id, val) => {
+                const el = document.getElementById(id);
+                if (el) el.innerText = val;
+            };
+
+            setText('bvTodayCount', displayCount);
+            setText('bvTodayNewCount', newCount);
+            setText('bvTodayReviewCount', reviewCount);
+            setText('bvTodayAccuracy', accuracyText);
+
+            const noteEl = document.getElementById('bvTodayBackendNote');
+            if (noteEl) {
+                if (backendTodayReviews !== null && backendTodayReviews > localCount) {
+                    noteEl.innerText = `后台今日累计 ${backendTodayReviews} 次评测（本机记录 ${localCount} 词）`;
+                } else if (localCount > 0) {
+                    noteEl.innerText = `今日已完成 ${localCount} 条词条评分，点击右侧可查看详细调度表`;
+                } else {
+                    noteEl.innerText = '今日尚未开始听写，从左侧选择复习模式即可开启';
+                }
+            }
+        }
+
+        function renderBirdviewMissedStats(statsArg = null) {
+            const stats = statsArg || getDailyMissedStats();
+            const setText = (id, val) => {
+                const el = document.getElementById(id);
+                if (el) el.innerText = val;
+            };
+            setText('bvMissedPercent', `${stats.percent}%`);
+            setText('bvMissedPending', stats.totalPending);
+            setText('bvMissedMastered', stats.totalMastered);
+            setText('bvMissedTotal', stats.totalArchived);
+            const bar = document.getElementById('bvMissedProgressBar');
+            if (bar) bar.style.width = `${stats.percent}%`;
+        }
+
+        function renderBirdviewCollectionsStats(allItemsWithStatus) {
+            const items = Array.isArray(allItemsWithStatus) ? allItemsWithStatus : [];
+            let comp = 0;
+            let inProg = 0;
+            let notRev = 0;
+            let sumTotalWords = 0;
+            let sumReviewedWords = 0;
+
+            items.forEach(it => {
+                sumTotalWords += it.totalWords;
+                sumReviewedWords += it.reviewedWords;
+                if (it.reviewStatus === 'completed') comp++;
+                else if (it.reviewStatus === 'in_progress') inProg++;
+                else notRev++;
+            });
+
+            const coveragePct = sumTotalWords > 0 ? Math.round((sumReviewedWords / sumTotalWords) * 100) : 0;
+            const setText = (id, val) => {
+                const el = document.getElementById(id);
+                if (el) el.innerText = val;
+            };
+
+            setText('bvColCompletedCount', comp);
+            setText('bvColInProgressCount', inProg);
+            setText('bvColNotReviewedCount', notRev);
+            setText('bvColProgressPct', `${coveragePct}%`);
+            setText('bvColReviewedWordsLabel', `本轮已覆盖 ${sumReviewedWords} / ${sumTotalWords} 词条（共 ${items.length} 个词组）`);
+
+            const bar = document.getElementById('bvColProgressBar');
+            if (bar) bar.style.width = `${coveragePct}%`;
+
+            const focusEl = document.getElementById('bvFocusCollectionsList');
+            if (!focusEl) return;
+
+            const priorityItems = items
+                .filter(it => it.totalWords > 0)
+                .sort((a, b) => {
+                    // Prioritize in_progress first, then highest dueCount, then not_reviewed
+                    const rank = s => (s === 'in_progress' ? 0 : s === 'not_reviewed' ? 1 : 2);
+                    const rDiff = rank(a.reviewStatus) - rank(b.reviewStatus);
+                    if (rDiff !== 0) return rDiff;
+                    return Number(b.col.dueCount || 0) - Number(a.col.dueCount || 0);
+                })
+                .slice(0, 4);
+
+            if (priorityItems.length === 0) {
+                focusEl.innerHTML = `<div class="text-xs text-slate-500 py-2">暂无可用词汇组，可点击左侧「词集自选定制」创建。</div>`;
+                return;
+            }
+
+            focusEl.innerHTML = priorityItems.map(({ col, totalWords, reviewedWords, reviewStatus }) => {
+                const pct = totalWords > 0 ? Math.round((reviewedWords / totalWords) * 100) : 0;
+                const dueTag = Number(col.dueCount || 0) > 0
+                    ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold shrink-0">${col.dueCount} 待复习</span>`
+                    : '';
+                const statusTag = reviewStatus === 'in_progress'
+                    ? `<span class="text-[10px] font-mono text-cyan-300 shrink-0">${reviewedWords}/${totalWords} (${pct}%)</span>`
+                    : reviewStatus === 'completed'
+                        ? `<span class="text-[10px] text-emerald-400 shrink-0">已完成</span>`
+                        : `<span class="text-[10px] text-slate-400 shrink-0">${totalWords} 词 · 未开始</span>`;
+
+                return `
+                    <button type="button" onclick="handleSidebarCollectionClick('${escapeJsString(col.id)}')" class="w-full px-3 py-2 rounded-xl bg-white/[0.03] hover:bg-violet-600/20 border border-white/5 hover:border-violet-500/40 flex items-center justify-between gap-2.5 text-left transition cursor-pointer group">
+                        <div class="min-w-0 flex-1">
+                            <div class="text-xs font-medium text-slate-200 group-hover:text-white truncate">${escapeHtmlText(col.name)}</div>
+                            <div class="flex items-center gap-2 mt-0.5">
+                                ${statusTag}
+                                ${dueTag}
+                            </div>
+                        </div>
+                        <span class="h-6 w-6 rounded-lg bg-white/5 group-hover:bg-violet-500 text-slate-400 group-hover:text-white flex items-center justify-center shrink-0 transition">
+                            <i class="ph-fill ph-play text-[10px]"></i>
+                        </span>
+                    </button>
+                `;
+            }).join('');
+        }
+
         async function loadAppStats() {
             try {
                 const data = await fetchApi('/dictation/stats');
                 appStats = data.stats;
-                document.getElementById('statDueCount').innerText = appStats.dueCount;
-                document.getElementById('statTotalWords').innerText = appStats.totalWords;
-                document.getElementById('statMasteredCount').innerText = appStats.masteredCount;
-                document.getElementById('badgeDueCount').innerText = `${appStats.dueCount} 词`;
+                updateBirdviewStats(appStats);
+                renderBirdviewTodayActivity();
                 const viewSelectionEl = document.getElementById('viewSelection');
                 if (viewSelectionEl && !viewSelectionEl.classList.contains('hidden')) {
                     syncSideAppState('viewSelection');
@@ -4273,11 +4823,13 @@
                 ]);
                 collections = data.collections || [];
                 savedCollectionProgressMap = progressMap || {};
-                document.getElementById('collectionCountText').innerText = `共 ${collections.length} 个词集单元`;
+                const countEl = document.getElementById('collectionCountText');
+                if (countEl) countEl.innerText = `共 ${collections.length} 组`;
                 renderCollectionsGrid();
             } catch (err) {
                 console.error('Failed to load collections:', err);
-                document.getElementById('collectionCountText').innerText = '加载词集失败';
+                const countEl = document.getElementById('collectionCountText');
+                if (countEl) countEl.innerText = '加载失败';
             }
         }
 
@@ -4288,9 +4840,9 @@
             currentCollectionStatusFilter = filterStatus;
             document.querySelectorAll('.col-filter-btn').forEach(btn => {
                 if (btn.dataset.status === filterStatus) {
-                    btn.className = 'col-filter-btn px-2.5 py-1 rounded-lg text-white font-medium bg-violet-600 transition';
+                    btn.className = 'col-filter-btn px-1 py-1 rounded-lg text-white font-medium bg-violet-600 transition text-center truncate';
                 } else {
-                    btn.className = 'col-filter-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition';
+                    btn.className = 'col-filter-btn px-1 py-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition text-center truncate';
                 }
             });
             renderCollectionsGrid();
@@ -4317,69 +4869,79 @@
         }
         window.clearCollectionTitleFilter = clearCollectionTitleFilter;
 
+        function computeCollectionStatusItem(col) {
+            const totalWords = Number(col.wordCount || 0);
+            const reviewedWords = Math.min(totalWords, Number(col.reviewedCount || 0));
+            const remainingWords = col.remainingCount != null
+                ? Number(col.remainingCount)
+                : Math.max(0, totalWords - reviewedWords);
+
+            let reviewStatus = 'not_reviewed';
+            let reviewStatusLabel = '未复习';
+            const lastReviewDateStr = col.lastReviewedAt ? formatDateOnly(col.lastReviewedAt) : '未复习';
+
+            if (totalWords > 0 && reviewedWords >= totalWords) {
+                reviewStatus = 'completed';
+                reviewStatusLabel = '已经完成';
+            } else if (reviewedWords > 0 && reviewedWords < totalWords) {
+                reviewStatus = 'in_progress';
+                reviewStatusLabel = '正在复习';
+            }
+
+            return {
+                col,
+                totalWords,
+                reviewedWords,
+                remainingWords,
+                isInProgress: reviewStatus === 'in_progress',
+                reviewStatus,
+                reviewStatusLabel,
+                lastReviewDateStr
+            };
+        }
+
         function renderCollectionsGrid() {
             const container = document.getElementById('collectionsGrid');
             const countTextEl = document.getElementById('collectionCountText');
+
+            const allItemsWithStatus = (collections || []).map(computeCollectionStatusItem);
+            renderBirdviewCollectionsStats(allItemsWithStatus);
+
             if (!collections || collections.length === 0) {
-                if (countTextEl) countTextEl.innerText = '共 0 个词集单元';
-                container.innerHTML = `
-                    <div class="col-span-full p-8 text-center glass-card rounded-2xl text-slate-400 text-sm">
-                        暂无词集单元，可前往管理控制台创建。
-                    </div>
-                `;
+                if (countTextEl) countTextEl.innerText = '0 组';
+                ['colCountAll', 'colCountNotReviewed', 'colCountInProgress', 'colCountCompleted'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.innerText = '0';
+                });
+                if (container) {
+                    container.innerHTML = `
+                        <div class="p-6 text-center rounded-2xl bg-white/[0.02] border border-white/5 text-slate-400 text-xs">
+                            暂无词汇组，可点击上方「词集自选定制」创建。
+                        </div>
+                    `;
+                }
                 return;
             }
 
             const titleKeyword = currentCollectionTitleFilter.trim().toLowerCase();
-            const titleMatchedCollections = titleKeyword
-                ? collections.filter(col => String(col.name || '').toLowerCase().includes(titleKeyword))
-                : collections;
+            const itemsWithStatus = titleKeyword
+                ? allItemsWithStatus.filter(it => String(it.col.name || '').toLowerCase().includes(titleKeyword))
+                : allItemsWithStatus;
 
             if (countTextEl) {
                 countTextEl.innerText = titleKeyword
-                    ? `匹配 ${titleMatchedCollections.length} / 共 ${collections.length} 个词集单元`
-                    : `共 ${collections.length} 个词集单元`;
+                    ? `${itemsWithStatus.length}/${collections.length} 组`
+                    : `共 ${collections.length} 组`;
             }
 
             let countNotReviewed = 0;
             let countInProgress = 0;
             let countCompleted = 0;
 
-            const itemsWithStatus = titleMatchedCollections.map(col => {
-                const totalWords = Number(col.wordCount || 0);
-                const reviewedWords = Math.min(totalWords, Number(col.reviewedCount || 0));
-                const remainingWords = col.remainingCount != null
-                    ? Number(col.remainingCount)
-                    : Math.max(0, totalWords - reviewedWords);
-
-                let reviewStatus = 'not_reviewed';
-                let reviewStatusLabel = '未复习';
-                let lastReviewDateStr = col.lastReviewedAt ? formatDateOnly(col.lastReviewedAt) : '未复习';
-
-                if (totalWords > 0 && reviewedWords >= totalWords) {
-                    reviewStatus = 'completed';
-                    reviewStatusLabel = '已经完成';
-                    countCompleted++;
-                } else if (reviewedWords > 0 && reviewedWords < totalWords) {
-                    reviewStatus = 'in_progress';
-                    reviewStatusLabel = '正在复习';
-                    countInProgress++;
-                } else {
-                    reviewStatus = 'not_reviewed';
-                    reviewStatusLabel = '未复习';
-                    countNotReviewed++;
-                }
-
-                return {
-                    col,
-                    totalWords,
-                    reviewedWords,
-                    remainingWords,
-                    isInProgress: reviewStatus === 'in_progress',
-                    reviewStatus,
-                    reviewStatusLabel,
-                    lastReviewDateStr
-                };
+            itemsWithStatus.forEach(it => {
+                if (it.reviewStatus === 'completed') countCompleted++;
+                else if (it.reviewStatus === 'in_progress') countInProgress++;
+                else countNotReviewed++;
             });
 
             // Update badge counts in filter buttons
@@ -4398,15 +4960,17 @@
                 displayedItems = itemsWithStatus.filter(it => it.reviewStatus === currentCollectionStatusFilter);
             }
 
+            if (!container) return;
+
             if (displayedItems.length === 0) {
                 const emptyMsg = titleKeyword
-                    ? `未找到标题包含 “${escapeHtmlText(currentCollectionTitleFilter.trim())}” 的词集单元。`
-                    : '当前筛选分类下无符合条件的词集单元。';
+                    ? `未找到包含 “${escapeHtmlText(currentCollectionTitleFilter.trim())}” 的词汇组`
+                    : '该状态下暂无词汇组';
                 const resetBtnHtml = titleKeyword
-                    ? `<button type="button" onclick="clearCollectionTitleFilter()" class="mt-3 px-3.5 py-1.5 rounded-xl bg-violet-600/30 hover:bg-violet-600/50 border border-violet-500/40 text-violet-200 text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer"><i class="ph-bold ph-arrow-counter-clockwise"></i>清空标题筛选</button>`
+                    ? `<button type="button" onclick="clearCollectionTitleFilter()" class="mt-2.5 px-3 py-1 rounded-lg bg-violet-600/30 hover:bg-violet-600/50 border border-violet-500/40 text-violet-200 text-[11px] font-medium inline-flex items-center gap-1 transition cursor-pointer"><i class="ph-bold ph-arrow-counter-clockwise"></i>清空筛选</button>`
                     : '';
                 container.innerHTML = `
-                    <div class="col-span-full p-8 text-center glass-card rounded-2xl text-slate-400 text-sm">
+                    <div class="p-6 text-center rounded-2xl bg-white/[0.02] border border-white/5 text-slate-400 text-xs">
                         <div>${emptyMsg}</div>
                         ${resetBtnHtml}
                     </div>
@@ -4414,147 +4978,68 @@
                 return;
             }
 
-            container.innerHTML = displayedItems.map(({ col, totalWords, reviewedWords, remainingWords, isInProgress, reviewStatus, reviewStatusLabel, lastReviewDateStr }) => {
-                const tagsBadges = (col.tags || []).map(t => 
-                    `<span class="px-2 py-0.5 rounded text-[10px] font-medium bg-white/5 text-slate-300 border border-white/10">${t}</span>`
-                ).join('');
-
+            container.innerHTML = displayedItems.map(({ col, totalWords, reviewedWords, reviewStatus, lastReviewDateStr }) => {
                 const progressPercent = totalWords > 0 ? Math.round((reviewedWords / totalWords) * 100) : 0;
-                const nextSessionSize = Math.min(COLLECTION_SESSION_SIZE, remainingWords);
+                const isActive = activeSidebarNavKey === 'collection' &&
+                    activeSidebarCollectionId !== null &&
+                    String(col.id) === String(activeSidebarCollectionId);
+                const safeIdJs = escapeJsString(col.id);
+                const safeName = escapeHtmlText(col.name);
 
-                let statusBadgeHtml = '';
-                let statusDotClass = 'text-slate-500';
-                let statusTextColor = 'text-slate-400';
+                let statusDotHtml = `<span class="w-2 h-2 rounded-full bg-slate-500 shrink-0 mt-1" title="未复习"></span>`;
+                let statusTextHtml = `<span class="text-slate-400">${totalWords} 词</span>`;
 
                 if (reviewStatus === 'in_progress') {
-                    statusBadgeHtml = `
-                        <span class="text-[10px] font-bold text-amber-300 bg-amber-500/20 border border-amber-500/30 px-2 py-0.5 rounded-md flex items-center gap-1">
-                            <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
-                            正在复习 (${reviewedWords}/${totalWords})
-                        </span>
-                    `;
-                    statusDotClass = 'text-amber-400 animate-pulse';
-                    statusTextColor = 'text-amber-300 font-semibold';
+                    statusDotHtml = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0 mt-1" title="正在复习"></span>`;
+                    statusTextHtml = `<span class="text-cyan-300 font-mono">${reviewedWords}/${totalWords} 词</span>`;
                 } else if (reviewStatus === 'completed') {
-                    statusBadgeHtml = `
-                        <span class="text-[10px] font-bold text-emerald-400 bg-emerald-500/15 border border-emerald-500/25 px-2 py-0.5 rounded-md flex items-center gap-1">
-                            <i class="ph-bold ph-check-circle text-emerald-400"></i>
-                            已经完成 (${totalWords}/${totalWords})
-                        </span>
-                    `;
-                    statusDotClass = 'text-emerald-400';
-                    statusTextColor = 'text-emerald-400 font-semibold';
-                } else {
-                    statusBadgeHtml = `
-                        <span class="text-[10px] font-medium text-slate-400 bg-white/5 border border-white/10 px-2 py-0.5 rounded-md flex items-center gap-1">
-                            <span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
-                            未复习
-                        </span>
-                    `;
-                    statusDotClass = 'text-slate-500';
-                    statusTextColor = 'text-slate-400';
+                    statusDotHtml = `<i class="ph-fill ph-check-circle text-emerald-400 text-xs shrink-0 mt-0.5" title="已经完成"></i>`;
+                    statusTextHtml = `<span class="text-emerald-400/90">${totalWords} 词 · 已完成</span>`;
                 }
 
-                // Action button HTML
-                const exampleReviewBtnHtml = `
-                    <button type="button" onclick="startExampleReviewSession('${col.id}')" class="w-full py-2.5 px-3 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/30 border border-cyan-400/30 hover:border-cyan-400/60 text-cyan-200 hover:text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer">
-                        <i class="ph-bold ph-chat-teardrop-text"></i>
-                        复习单词例句
-                    </button>
-                `;
+                const dueBadgeHtml = Number(col.dueCount || 0) > 0
+                    ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/30 text-amber-300 text-[10px] font-semibold">${col.dueCount} 待复习</span>`
+                    : '';
 
-                let actionButtonsHtml = '';
-                if (col.wordCount === 0) {
-                    actionButtonsHtml = `
-                        <button disabled class="w-full py-2.5 px-3 rounded-xl bg-white/5 border border-white/5 text-slate-500 text-xs font-medium flex items-center justify-center gap-1.5 cursor-not-allowed">
-                            <i class="ph-bold ph-prohibit"></i>
-                            词集暂无单词
-                        </button>
-                    `;
-                } else if (reviewStatus === 'in_progress') {
-                    actionButtonsHtml = `
-                        <div class="space-y-2 pt-1">
-                            <div class="flex items-center justify-between text-[11px] text-slate-400">
-                                <span class="flex items-center gap-1 text-cyan-300">
-                                    <i class="ph-bold ph-bookmarks"></i>词集进度 · 剩 ${remainingWords} 词
-                                </span>
-                                <span class="text-cyan-300 font-semibold font-mono">${progressPercent}% (${reviewedWords}/${totalWords})</span>
-                            </div>
-                            <div class="w-full bg-white/10 rounded-full h-1.5 overflow-hidden">
-                                <div class="bg-gradient-to-r from-cyan-500 to-violet-500 h-full rounded-full transition-all duration-300" style="width: ${progressPercent}%"></div>
-                            </div>
-                            <div class="flex items-center gap-2 pt-1">
-                                <button onclick="startDictationSession('collection', '${col.id}')" class="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-cyan-600 to-violet-600 hover:from-cyan-500 hover:to-violet-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-md shadow-cyan-500/20 transition active:scale-95">
-                                    <i class="ph-bold ph-play"></i>
-                                    继续复习 (第 ${reviewedWords + 1} 词起 · ${nextSessionSize} 词)
-                                </button>
-                                <button onclick="restartCollectionReview('${col.id}')" title="重置进度，从第 1 词开启新一轮复习" class="h-9 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-rose-500/30 text-slate-400 hover:text-rose-300 text-xs font-medium flex items-center justify-center gap-1 transition">
-                                    <i class="ph-bold ph-arrow-counter-clockwise"></i>
-                                    <span>重练</span>
-                                </button>
-                            </div>
-                            ${exampleReviewBtnHtml}
-                        </div>
-                    `;
-                } else if (reviewStatus === 'completed') {
-                    actionButtonsHtml = `
-                        <div class="space-y-2">
-                            <button onclick="startDictationSession('collection', '${col.id}', true)" class="w-full py-2.5 px-3 rounded-xl bg-emerald-600/20 hover:bg-emerald-600 border border-emerald-500/30 hover:border-emerald-500 text-emerald-200 hover:text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition">
-                                <i class="ph-bold ph-arrow-counter-clockwise"></i>
-                                再次复习此词集
-                            </button>
-                            ${exampleReviewBtnHtml}
-                        </div>
-                    `;
-                } else {
-                    const startLabel = totalWords > COLLECTION_SESSION_SIZE
-                        ? `开始复习此词集 (每次 ${COLLECTION_SESSION_SIZE} 词)`
-                        : '开始复习此词集';
-                    actionButtonsHtml = `
-                        <div class="space-y-2">
-                            <button onclick="startDictationSession('collection', '${col.id}')" class="w-full py-2.5 px-3 rounded-xl bg-violet-600/30 hover:bg-violet-600 border border-violet-500/40 hover:border-violet-500 text-violet-200 hover:text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition">
-                                <i class="ph-bold ph-play"></i>
-                                ${startLabel}
-                            </button>
-                            ${exampleReviewBtnHtml}
-                        </div>
-                    `;
-                }
+                const progressBarHtml = reviewStatus === 'in_progress'
+                    ? `<div class="w-full h-1 rounded-full bg-white/10 overflow-hidden mt-1.5"><div class="h-full bg-gradient-to-r from-cyan-500 to-violet-500 rounded-full" style="width: ${progressPercent}%"></div></div>`
+                    : '';
+
+                const restartBtnHtml = reviewStatus === 'in_progress'
+                    ? `<button type="button" onclick="event.stopPropagation(); closeMobileSidebar(); restartCollectionReview('${safeIdJs}')" title="重置进度从第1词重练" class="h-6 w-6 rounded-lg bg-white/5 hover:bg-rose-500/25 text-slate-400 hover:text-rose-300 flex items-center justify-center transition cursor-pointer"><i class="ph-bold ph-arrow-counter-clockwise text-[11px]"></i></button>`
+                    : '';
+
+                const exampleBtnHtml = totalWords > 0
+                    ? `<button type="button" onclick="event.stopPropagation(); closeMobileSidebar(); startExampleReviewSession('${safeIdJs}')" title="复习本词集单词例句" class="h-6 w-6 rounded-lg bg-white/5 hover:bg-cyan-500/25 text-slate-400 hover:text-cyan-200 flex items-center justify-center transition cursor-pointer"><i class="ph-bold ph-chat-teardrop-text text-[11px]"></i></button>`
+                    : '';
 
                 return `
-                    <div class="glass-card rounded-2xl p-5 flex flex-col justify-between space-y-4 hover:border-violet-500/40 transition group">
-                        <div class="space-y-2.5">
-                            <div class="flex items-center justify-between flex-wrap gap-1.5">
-                                <div class="flex items-center gap-1.5">
-                                    <span class="text-[11px] font-bold text-violet-400 bg-violet-500/15 border border-violet-500/25 px-2 py-0.5 rounded-md">
-                                        ${col.wordCount} 词条
-                                    </span>
-                                    ${col.dueCount > 0 ? `<span class="text-[10px] font-bold text-amber-300 bg-amber-500/20 border border-amber-500/30 px-2 py-0.5 rounded-md">${col.dueCount} 词待复习</span>` : ''}
+                    <div
+                        role="button"
+                        tabindex="0"
+                        data-col-id="${escapeHtmlText(col.id)}"
+                        onclick="handleSidebarCollectionClick('${safeIdJs}')"
+                        onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); handleSidebarCollectionClick('${safeIdJs}'); }"
+                        title="${safeName}${lastReviewDateStr !== '未复习' ? ' · 最近复习: ' + lastReviewDateStr : ''}"
+                        class="app-col-nav-item ${isActive ? 'is-active' : ''} ${totalWords === 0 ? 'opacity-60' : ''} rounded-xl px-2.5 py-2 cursor-pointer group"
+                    >
+                        <div class="flex items-start gap-2">
+                            ${statusDotHtml}
+                            <div class="flex-1 min-w-0">
+                                <div class="text-xs font-medium text-slate-200 group-hover:text-white leading-snug line-clamp-2 break-words">
+                                    ${safeName}
                                 </div>
-                                ${statusBadgeHtml}
+                                <div class="flex flex-wrap items-center gap-1.5 mt-1 text-[10px]">
+                                    ${statusTextHtml}
+                                    ${dueBadgeHtml}
+                                </div>
+                                ${progressBarHtml}
                             </div>
-
-                            <h4 class="font-bold text-white text-base group-hover:text-violet-300 transition line-clamp-1">${col.name}</h4>
-                            <p class="text-xs text-slate-400 line-clamp-2 leading-relaxed">${col.description || '暂无描述'}</p>
-                            <div class="flex flex-wrap gap-1.5 pt-1">
-                                ${tagsBadges}
-                            </div>
-
-                            <!-- Review Status & Last Review Date Row -->
-                            <div class="pt-2.5 pb-0.5 border-t border-white/5 flex items-center justify-between text-[11px]">
-                                <div class="flex items-center gap-1.5 text-slate-400">
-                                    <i class="ph-bold ph-calendar-blank text-slate-500"></i>
-                                    <span>最近复习:</span>
-                                    <span class="${lastReviewDateStr === '未复习' ? 'text-slate-500 italic' : 'text-slate-200 font-mono font-medium'}">${lastReviewDateStr}</span>
-                                </div>
-                                <div class="flex items-center gap-1.5 ${statusTextColor}">
-                                    <i class="${statusDotClass.includes('ph-') ? statusDotClass : 'ph-fill ph-circle text-[8px] ' + statusDotClass}"></i>
-                                    <span>${reviewStatusLabel}</span>
-                                </div>
+                            <div class="flex items-center gap-1 shrink-0 pt-0.5 opacity-80 group-hover:opacity-100 transition">
+                                ${exampleBtnHtml}
+                                ${restartBtnHtml}
                             </div>
                         </div>
-
-                        ${actionButtonsHtml}
                     </div>
                 `;
             }).join('');
@@ -4609,6 +5094,13 @@
                 document.getElementById('viewSummary').classList.add('hidden');
                 document.getElementById('viewExampleSession').classList.add('hidden');
                 document.getElementById('viewSession').classList.remove('hidden');
+
+                setActiveSidebarNav(
+                    mode === 'collection' ? 'collection' : mode,
+                    mode === 'collection' ? currentCollectionId : null
+                );
+                closeMobileSidebar();
+                scrollMainContentToTop();
 
                 // Update session header badge
                 const modeBadge = document.getElementById('sessionModeBadge');
@@ -5051,8 +5543,10 @@
             loadCollections();
             updateTodayResultBadge();
             updateMissedBadges();
+            setActiveSidebarNav('overview');
+            closeMobileSidebar();
             syncSideAppState('viewSelection');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            scrollMainContentToTop();
         }
 
         function handleHeaderBackToHome() {
@@ -5174,6 +5668,10 @@
                 document.getElementById('viewSession').classList.add('hidden');
                 document.getElementById('viewSummary').classList.add('hidden');
                 document.getElementById('viewExampleSession').classList.remove('hidden');
+
+                setActiveSidebarNav('collection', currentCollectionId);
+                closeMobileSidebar();
+                scrollMainContentToTop();
 
                 document.getElementById('exampleSessionModeBadge').innerText = `例句复习 · ${collectionName}`;
                 renderCurrentExampleCard();
